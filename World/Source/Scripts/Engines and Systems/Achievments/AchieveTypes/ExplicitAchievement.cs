@@ -7,6 +7,15 @@ namespace Scripts.Mythik.Systems.Achievements
 	public enum ExplicitAchievementType
 	{
 		ExoticTaste,
+		FrostAndEmberCrownBegun,
+		FrostAndEmberSocietyBegun,
+		FrostAndEmberPaperTrail,
+		FrostAndEmberVanguard,
+		FrostAndEmberMeridian,
+		FrostAndEmberJarthis,
+		FrostAndEmberCrownComplete,
+		FrostAndEmberSocietyComplete,
+		FrostAndEmberRestart,
 	}
 
 	public class ExplicitAchievement : BaseAchievement

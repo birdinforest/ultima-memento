@@ -16638,6 +16638,8 @@ namespace Server.Scripts.Commands
 			Engines.MLQuests.MLQuestSystem.MLQuestsClearSpawners_OnCommand( e );
 			Engines.MLQuests.MLQuestSystem.MLQuestsGenerate_OnCommand( e );
 
+			FrostAndEmber.RestoreAfterWorldBuild();
+
 			if ( MySettings.ConsoleLog ){ Console.WriteLine( "World Has Been Rebuilt!" ); }
 			e.Mobile.SendMessage( "The world has been rebuilt." );
 		}

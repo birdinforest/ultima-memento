@@ -42,6 +42,8 @@ namespace Server
 			}
 		}
 
+		public static string FrostAndEmberDirectory { get; set; }
+
 		public int LandBlocks
 		{
 			get
@@ -63,18 +65,26 @@ namespace Server
 			if ( !m_Enabled )
 				return;
 
-			string mapDataPath = Core.FindDataFile( "mapdif{0}.mul", index );
-			string mapIndexPath = Core.FindDataFile( "mapdifl{0}.mul", index );
+			string mapDataPath = FindPatchFile( "mapdif", index );
+			string mapIndexPath = FindPatchFile( "mapdifl", index );
 
 			if ( File.Exists( mapDataPath ) && File.Exists( mapIndexPath ) )
 				m_LandBlocks = PatchLand( matrix, mapDataPath, mapIndexPath );
 
-			string staDataPath = Core.FindDataFile( "stadif{0}.mul", index );
-			string staIndexPath = Core.FindDataFile( "stadifl{0}.mul", index );
-			string staLookupPath = Core.FindDataFile( "stadifi{0}.mul", index );
+			string staDataPath = FindPatchFile( "stadif", index );
+			string staIndexPath = FindPatchFile( "stadifl", index );
+			string staLookupPath = FindPatchFile( "stadifi", index );
 
 			if ( File.Exists( staDataPath ) && File.Exists( staIndexPath ) && File.Exists( staLookupPath ) )
 				m_StaticBlocks = PatchStatics( matrix, staDataPath, staIndexPath, staLookupPath );
+		}
+
+		private static string FindPatchFile( string file, int index )
+		{
+			if ( FrostAndEmberDirectory != null )
+				return Path.Combine( FrostAndEmberDirectory, String.Format( "fe-{0}{1}.mul", file, index ) );
+
+			return Core.FindDataFile( "{0}{1}.mul", file, index );
 		}
 
 		private unsafe int PatchLand( TileMatrix matrix, string dataPath, string indexPath )

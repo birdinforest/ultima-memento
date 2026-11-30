@@ -238,23 +238,23 @@ namespace Server.Network
 	{
 		public MapPatches() : base( 0xBF )
 		{
-			EnsureCapacity( 9 + (3 * 8) );
+			EnsureCapacity( 9 + (4 * 8) );
 
 			m_Stream.Write( (short) 0x0018 );
 
 			m_Stream.Write( (int) 4 );
 
-			m_Stream.Write( (int) Map.Lodor.Tiles.Patch.StaticBlocks );
 			m_Stream.Write( (int) Map.Lodor.Tiles.Patch.LandBlocks );
+			m_Stream.Write( (int) Map.Lodor.Tiles.Patch.StaticBlocks );
 
-			m_Stream.Write( (int) Map.Sosaria.Tiles.Patch.StaticBlocks );
 			m_Stream.Write( (int) Map.Sosaria.Tiles.Patch.LandBlocks );
+			m_Stream.Write( (int) Map.Sosaria.Tiles.Patch.StaticBlocks );
 
-			m_Stream.Write( (int) Map.Underworld.Tiles.Patch.StaticBlocks );
 			m_Stream.Write( (int) Map.Underworld.Tiles.Patch.LandBlocks );
+			m_Stream.Write( (int) Map.Underworld.Tiles.Patch.StaticBlocks );
 
-			m_Stream.Write( (int) Map.SerpentIsland.Tiles.Patch.StaticBlocks );
 			m_Stream.Write( (int) Map.SerpentIsland.Tiles.Patch.LandBlocks );
+			m_Stream.Write( (int) Map.SerpentIsland.Tiles.Patch.StaticBlocks );
 		}
 	}
 

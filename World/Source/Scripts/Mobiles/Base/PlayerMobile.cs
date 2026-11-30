@@ -131,6 +131,7 @@ namespace Server.Mobiles
 			get
 			{
 				if (_quests == null) _quests = new PlayerQuestContext();
+				_quests.FrostAndEmberOwner = this;
 
 				return _quests;
 			}
@@ -2460,6 +2461,8 @@ namespace Server.Mobiles
 
 			MusicName toPlay = MusicList[Utility.Random(MusicList.Length)];
 			this.Send(PlayMusic.GetInstance(toPlay));
+			if (Server.Misc.FrostAndEmber.Enabled)
+				Server.Misc.FrostAndEmberAscension.SendMusic(this);
 
 			switch( Utility.Random( 7 ) )
 			{
@@ -3273,7 +3276,8 @@ namespace Server.Mobiles
 				titanAmount =  IsTitanOfEther ? Constants.TITAN_SKILL_BONUS : 0;
 			}
 
-			Skills.Cap = baseAmount + boostAmount + typeAmount + avatarAmount + titanAmount;
+			var frostAndEmberAmount = Quests != null && (Quests.FrostAndEmberVindicator || Quests.FrostAndEmberLedgerTitle) ? 500 : 0;
+			Skills.Cap = baseAmount + boostAmount + typeAmount + avatarAmount + titanAmount + frostAndEmberAmount;
 		}
 
 		/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -3873,6 +3877,9 @@ namespace Server.Mobiles
 
 		public override bool CanSee( Mobile m )
 		{
+			if ( Server.Misc.FrostAndEmberCouncil.HiddenFrom( this, m ) )
+				return false;
+
 			if ( m is CharacterStatue )
 				((CharacterStatue) m).OnRequestedAnimation( this );
 
@@ -4638,6 +4645,8 @@ namespace Server.Mobiles
 				RemoveSkaraBraeReturnBuffIfActive();
 
 			EventSink.InvokeOnEnterRegion(new OnEnterRegionArgs(this, Old, New));
+			if (Server.Misc.FrostAndEmber.Enabled)
+				Timer.DelayCall(TimeSpan.Zero, () => Server.Misc.FrostAndEmberAscension.SendMusic(this));
         }
 
 		private static bool IsSkaraBraeRegion( Region reg )

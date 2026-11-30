@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Server;
 
 namespace Server.Misc
@@ -39,7 +40,17 @@ namespace Server.Misc
 			 *  - <rules> : Rules and restrictions associated with the map. See documentation for details
 			*/
 
-			TileMatrixPatch.Enabled = false; // OSI Client Patch 6.0.0.0
+			string frostAndEmberDirectory = Environment.GetEnvironmentVariable( "UO_FE_MAP_PATCH_DIRECTORY" );
+			TileMatrixPatch.Enabled = !String.IsNullOrWhiteSpace( frostAndEmberDirectory );
+
+			if ( TileMatrixPatch.Enabled )
+			{
+				string directory = Path.GetFullPath( Path.Combine( Core.BaseDirectory, frostAndEmberDirectory ) );
+				if ( !Directory.Exists( directory ) )
+					throw new DirectoryNotFoundException( directory );
+
+				TileMatrixPatch.FrostAndEmberDirectory = directory;
+			}
 
 			MultiComponentList.PostHSFormat = true; // OSI Client Patch 7.0.9.0
 		}

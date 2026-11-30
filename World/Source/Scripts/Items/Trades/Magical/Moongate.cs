@@ -113,6 +113,11 @@ namespace Server.Items
 
 		public virtual void UseGate( Mobile m )
 		{
+			if ( !Server.Misc.FrostAndEmberTravel.MayUseLink( m, m_TargetMap, m_Target ) )
+			{
+				m.SendMessage( Server.Localization.StringCatalog.ResolveByKey( m.Account, "fe.travel.denied" ) );
+				return;
+			}
 			ClientFlags flags = m.NetState == null ? ClientFlags.None : m.NetState.Flags;
 
 			if ( this.Name == "Mangar's Gate" )

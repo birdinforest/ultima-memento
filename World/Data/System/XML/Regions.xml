@@ -603,6 +603,18 @@
 	</Facet>
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	<Facet name="Sosaria">
+		<region type="FrostAndEmberRegion" priority="80" name="the Transfiguration Works">
+			<rect x="6704" y="2952" width="72" height="84" />
+			<go x="6738" y="3030" z="0" />
+			<entrance x="1610" y="2646" z="0" map="Sosaria" />
+			<music name="88" />
+		</region>
+		<region type="FrostAndEmberRegion" priority="80" name="the Transfiguration Works">
+			<rect x="6724" y="2874" width="32" height="48" />
+			<go x="6738" y="3030" z="0" />
+			<entrance x="1610" y="2646" z="0" map="Sosaria" />
+			<music name="89" />
+		</region>
 		<region type="SafeRegion" priority="50" name="the Fort of Stonewall">
 		  <rect x="1810" y="745" width="39" height="30" />
 		</region>

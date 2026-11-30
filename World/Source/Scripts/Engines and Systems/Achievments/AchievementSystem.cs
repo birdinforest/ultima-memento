@@ -389,6 +389,19 @@ namespace Scripts.Mythik.Systems.Achievements
 			Achievements.Add(AddExplicit(ExplicitAchievementType.ExoticTaste, 5003, 5000, FROG, "Taste of the Wild", "Wtf? No, you can't eat that!", 5));
 			#endregion Feats of Strength - 5000 to 5999
 
+			#region Frost and Ember - 6000 to 6999
+			Categories.Add(new AchievementCategory(6000, 0, "Frost and Ember"));
+			AddExplicit(ExplicitAchievementType.FrostAndEmberCrownBegun, 6000, 6000, 0x0E34, "Sealed Orders", "Recovered the cultists' sealed orders near Britain", 10, true);
+			AddExplicit(ExplicitAchievementType.FrostAndEmberSocietyBegun, 6001, 6000, 0x0EED, "Honour Among Thieves", "Took quiet work for Corwin Sallow", 10, true);
+			AddExplicit(ExplicitAchievementType.FrostAndEmberPaperTrail, 6002, 6000, 0x6575, "Paper Trail", "Followed the cult's shipments to the freight ledger", 10, true);
+			AddExplicit(ExplicitAchievementType.FrostAndEmberVanguard, 6003, 6000, 0x0FF2, "Old Embers", "Learned the truth about the Ember Vanguard", 10, true);
+			AddExplicit(ExplicitAchievementType.FrostAndEmberMeridian, 6004, 6000, 0x0FF2, "Project Meridian", "Uncovered the secret of Project Meridian", 10, true);
+			AddExplicit(ExplicitAchievementType.FrostAndEmberJarthis, 6005, 6000, 0x2251, "The Fall of Jarthis", "Defeated Jarthis in his sanctum", 20, true);
+			AddExplicit(ExplicitAchievementType.FrostAndEmberCrownComplete, 6006, 6000, 0x0FF2, "The Last Doubter", "Completed Frost and Ember for the Crown", 25, true);
+			AddExplicit(ExplicitAchievementType.FrostAndEmberSocietyComplete, 6007, 6000, 0x0FF2, "The Last Subject", "Completed Frost and Ember for the Society", 25, true);
+			AddExplicit(ExplicitAchievementType.FrostAndEmberRestart, 6008, 6000, 0x0E34, "Walk the Road Again", "Began Frost and Ember anew", 10, true);
+			#endregion Frost and Ember - 6000 to 6999
+
 			CommandSystem.Register("feats", AccessLevel.Player, new CommandEventHandler(OpenGumpCommand));
 			CommandSystem.Register("achievement", AccessLevel.Player, new CommandEventHandler(OpenGumpCommand));
 			CommandSystem.Register("achievements", AccessLevel.Player, new CommandEventHandler(OpenGumpCommand));
@@ -499,9 +512,9 @@ namespace Scripts.Mythik.Systems.Achievements
 			return achievement;
 		}
 
-		private static ExplicitAchievement AddExplicit(ExplicitAchievementType type, int achievementId, int categoryId, int itemIcon, string title, string description, short rewardPoints)
+		private static ExplicitAchievement AddExplicit(ExplicitAchievementType type, int achievementId, int categoryId, int itemIcon, string title, string description, short rewardPoints, bool hiddenTillComplete = false)
 		{
-			var achievement = new ExplicitAchievement(achievementId, categoryId, itemIcon, false, null, title, description, rewardPoints);
+			var achievement = new ExplicitAchievement(achievementId, categoryId, itemIcon, hiddenTillComplete, null, title, description, rewardPoints);
 
 			Achievements.Add(achievement);
 			ExplicitAchievement.Achievements.Add(type, achievement);

@@ -1,0 +1,532 @@
+<lornmere version="6">
+  <building name="community hall" x="1202" y="1147" multi="116" left="-7" top="-7" right="7" bottom="7">
+    <door x="1201" y="1153" z="9" facing="0" />
+    <door x="1202" y="1153" z="9" facing="1" />
+    <door x="1199" y="1146" z="9" facing="0" />
+    <door x="1205" y="1146" z="9" facing="0" />
+  </building>
+  <building name="workshop" x="1184" y="1163" multi="156" left="-5" top="-4" right="6" bottom="5">
+    <door x="1183" y="1166" z="8" facing="0" />
+  </building>
+  <building name="apothecary" x="1224" y="1158" multi="104" left="-3" top="-3" right="4" bottom="4">
+    <door x="1224" y="1161" z="9" facing="0" />
+  </building>
+  <building name="plaster cottage" x="1186" y="1146" multi="100" left="-3" top="-3" right="4" bottom="4">
+    <door x="1186" y="1149" z="9" facing="0" />
+  </building>
+  <building name="wooden cottage" x="1220" y="1179" multi="108" left="-3" top="-3" right="4" bottom="4">
+    <door x="1220" y="1182" z="9" facing="0" />
+  </building>
+  <building name="fisher cabin" x="1187" y="1182" multi="154" left="-3" top="-6" right="4" bottom="7">
+    <door x="1188" y="1186" z="10" facing="0" />
+    <door x="1188" y="1182" z="31" facing="0" />
+  </building>
+  <building name="thatched cottage" x="1205" y="1189" multi="110" left="-3" top="-3" right="4" bottom="4">
+    <door x="1205" y="1192" z="9" facing="0" />
+  </building>
+  <building name="fieldstone cottage" x="1232" y="1168" multi="102" left="-3" top="-3" right="4" bottom="4">
+    <door x="1232" y="1171" z="9" facing="0" />
+  </building>
+  <building name="old villa" x="1220" y="1139" multi="158" left="-5" top="-5" right="6" bottom="6">
+    <door x="1223" y="1140" z="7" facing="0" />
+    <door x="1224" y="1140" z="7" facing="1" />
+    <door x="1221" y="1139" z="27" facing="4" />
+    <door x="1217" y="1138" z="27" facing="0" />
+  </building>
+  <path x="1183" y="1169" />
+  <path x="1184" y="1169" />
+  <path x="1185" y="1169" />
+  <path x="1185" y="1170" />
+  <path x="1186" y="1151" />
+  <path x="1186" y="1152" />
+  <path x="1186" y="1169" />
+  <path x="1186" y="1170" />
+  <path x="1187" y="1151" />
+  <path x="1187" y="1152" />
+  <path x="1187" y="1153" />
+  <path x="1187" y="1169" />
+  <path x="1187" y="1170" />
+  <path x="1188" y="1152" />
+  <path x="1188" y="1153" />
+  <path x="1188" y="1154" />
+  <path x="1188" y="1169" />
+  <path x="1188" y="1170" />
+  <path x="1188" y="1171" />
+  <path x="1189" y="1153" />
+  <path x="1189" y="1154" />
+  <path x="1189" y="1155" />
+  <path x="1189" y="1170" />
+  <path x="1189" y="1171" />
+  <path x="1190" y="1154" />
+  <path x="1190" y="1155" />
+  <path x="1190" y="1170" />
+  <path x="1190" y="1171" />
+  <path x="1191" y="1154" />
+  <path x="1191" y="1155" />
+  <path x="1191" y="1156" />
+  <path x="1191" y="1170" />
+  <path x="1191" y="1171" />
+  <path x="1191" y="1172" />
+  <path x="1192" y="1155" />
+  <path x="1192" y="1156" />
+  <path x="1192" y="1157" />
+  <path x="1192" y="1171" />
+  <path x="1192" y="1172" />
+  <path x="1192" y="1188" />
+  <path x="1192" y="1189" />
+  <path x="1192" y="1190" />
+  <path x="1193" y="1156" />
+  <path x="1193" y="1157" />
+  <path x="1193" y="1158" />
+  <path x="1193" y="1171" />
+  <path x="1193" y="1172" />
+  <path x="1193" y="1189" />
+  <path x="1193" y="1190" />
+  <path x="1193" y="1191" />
+  <path x="1194" y="1157" />
+  <path x="1194" y="1158" />
+  <path x="1194" y="1171" />
+  <path x="1194" y="1172" />
+  <path x="1194" y="1190" />
+  <path x="1194" y="1191" />
+  <path x="1195" y="1157" />
+  <path x="1195" y="1158" />
+  <path x="1195" y="1159" />
+  <path x="1195" y="1171" />
+  <path x="1195" y="1172" />
+  <path x="1195" y="1190" />
+  <path x="1195" y="1191" />
+  <path x="1196" y="1158" />
+  <path x="1196" y="1159" />
+  <path x="1196" y="1171" />
+  <path x="1196" y="1172" />
+  <path x="1196" y="1190" />
+  <path x="1196" y="1191" />
+  <path x="1196" y="1192" />
+  <path x="1197" y="1158" />
+  <path x="1197" y="1159" />
+  <path x="1197" y="1160" />
+  <path x="1197" y="1171" />
+  <path x="1197" y="1172" />
+  <path x="1197" y="1191" />
+  <path x="1197" y="1192" />
+  <path x="1197" y="1193" />
+  <path x="1198" y="1159" />
+  <path x="1198" y="1160" />
+  <path x="1198" y="1170" />
+  <path x="1198" y="1171" />
+  <path x="1198" y="1182" />
+  <path x="1198" y="1183" />
+  <path x="1198" y="1184" />
+  <path x="1198" y="1185" />
+  <path x="1198" y="1186" />
+  <path x="1198" y="1187" />
+  <path x="1198" y="1188" />
+  <path x="1198" y="1189" />
+  <path x="1198" y="1190" />
+  <path x="1198" y="1192" />
+  <path x="1198" y="1193" />
+  <path x="1199" y="1159" />
+  <path x="1199" y="1160" />
+  <path x="1199" y="1161" />
+  <path x="1199" y="1170" />
+  <path x="1199" y="1171" />
+  <path x="1199" y="1180" />
+  <path x="1199" y="1181" />
+  <path x="1199" y="1182" />
+  <path x="1199" y="1183" />
+  <path x="1199" y="1184" />
+  <path x="1199" y="1185" />
+  <path x="1199" y="1186" />
+  <path x="1199" y="1187" />
+  <path x="1199" y="1188" />
+  <path x="1199" y="1189" />
+  <path x="1199" y="1190" />
+  <path x="1199" y="1191" />
+  <path x="1199" y="1192" />
+  <path x="1199" y="1193" />
+  <path x="1199" y="1194" />
+  <path x="1199" y="1195" />
+  <path x="1199" y="1196" />
+  <path x="1200" y="1158" />
+  <path x="1200" y="1159" />
+  <path x="1200" y="1160" />
+  <path x="1200" y="1161" />
+  <path x="1200" y="1170" />
+  <path x="1200" y="1171" />
+  <path x="1200" y="1178" />
+  <path x="1200" y="1179" />
+  <path x="1200" y="1180" />
+  <path x="1200" y="1181" />
+  <path x="1200" y="1190" />
+  <path x="1200" y="1191" />
+  <path x="1200" y="1192" />
+  <path x="1200" y="1193" />
+  <path x="1200" y="1194" />
+  <path x="1200" y="1195" />
+  <path x="1200" y="1196" />
+  <path x="1200" y="1197" />
+  <path x="1201" y="1155" />
+  <path x="1201" y="1156" />
+  <path x="1201" y="1157" />
+  <path x="1201" y="1158" />
+  <path x="1201" y="1159" />
+  <path x="1201" y="1160" />
+  <path x="1201" y="1161" />
+  <path x="1201" y="1162" />
+  <path x="1201" y="1163" />
+  <path x="1201" y="1170" />
+  <path x="1201" y="1171" />
+  <path x="1201" y="1176" />
+  <path x="1201" y="1177" />
+  <path x="1201" y="1178" />
+  <path x="1201" y="1179" />
+  <path x="1201" y="1196" />
+  <path x="1201" y="1197" />
+  <path x="1201" y="1198" />
+  <path x="1202" y="1155" />
+  <path x="1202" y="1156" />
+  <path x="1202" y="1157" />
+  <path x="1202" y="1158" />
+  <path x="1202" y="1161" />
+  <path x="1202" y="1162" />
+  <path x="1202" y="1163" />
+  <path x="1202" y="1164" />
+  <path x="1202" y="1165" />
+  <path x="1202" y="1170" />
+  <path x="1202" y="1171" />
+  <path x="1202" y="1173" />
+  <path x="1202" y="1174" />
+  <path x="1202" y="1175" />
+  <path x="1202" y="1176" />
+  <path x="1202" y="1177" />
+  <path x="1202" y="1180" />
+  <path x="1202" y="1181" />
+  <path x="1202" y="1197" />
+  <path x="1202" y="1198" />
+  <path x="1203" y="1156" />
+  <path x="1203" y="1157" />
+  <path x="1203" y="1163" />
+  <path x="1203" y="1164" />
+  <path x="1203" y="1165" />
+  <path x="1203" y="1166" />
+  <path x="1203" y="1167" />
+  <path x="1203" y="1169" />
+  <path x="1203" y="1170" />
+  <path x="1203" y="1171" />
+  <path x="1203" y="1172" />
+  <path x="1203" y="1173" />
+  <path x="1203" y="1174" />
+  <path x="1203" y="1175" />
+  <path x="1203" y="1180" />
+  <path x="1203" y="1181" />
+  <path x="1203" y="1197" />
+  <path x="1203" y="1198" />
+  <path x="1203" y="1199" />
+  <path x="1204" y="1156" />
+  <path x="1204" y="1157" />
+  <path x="1204" y="1165" />
+  <path x="1204" y="1166" />
+  <path x="1204" y="1167" />
+  <path x="1204" y="1168" />
+  <path x="1204" y="1169" />
+  <path x="1204" y="1170" />
+  <path x="1204" y="1171" />
+  <path x="1204" y="1172" />
+  <path x="1204" y="1180" />
+  <path x="1204" y="1181" />
+  <path x="1204" y="1182" />
+  <path x="1204" y="1198" />
+  <path x="1204" y="1199" />
+  <path x="1204" y="1200" />
+  <path x="1205" y="1156" />
+  <path x="1205" y="1157" />
+  <path x="1205" y="1167" />
+  <path x="1205" y="1168" />
+  <path x="1205" y="1169" />
+  <path x="1205" y="1170" />
+  <path x="1205" y="1181" />
+  <path x="1205" y="1182" />
+  <path x="1205" y="1199" />
+  <path x="1206" y="1155" />
+  <path x="1206" y="1156" />
+  <path x="1206" y="1168" />
+  <path x="1206" y="1169" />
+  <path x="1206" y="1181" />
+  <path x="1206" y="1182" />
+  <path x="1206" y="1183" />
+  <path x="1207" y="1155" />
+  <path x="1207" y="1168" />
+  <path x="1207" y="1169" />
+  <path x="1207" y="1182" />
+  <path x="1207" y="1183" />
+  <path x="1208" y="1155" />
+  <path x="1208" y="1167" />
+  <path x="1208" y="1168" />
+  <path x="1208" y="1182" />
+  <path x="1208" y="1183" />
+  <path x="1209" y="1155" />
+  <path x="1209" y="1167" />
+  <path x="1209" y="1168" />
+  <path x="1209" y="1182" />
+  <path x="1209" y="1183" />
+  <path x="1209" y="1184" />
+  <path x="1210" y="1153" />
+  <path x="1210" y="1154" />
+  <path x="1210" y="1166" />
+  <path x="1210" y="1167" />
+  <path x="1210" y="1183" />
+  <path x="1210" y="1184" />
+  <path x="1211" y="1152" />
+  <path x="1211" y="1153" />
+  <path x="1211" y="1166" />
+  <path x="1211" y="1167" />
+  <path x="1211" y="1183" />
+  <path x="1211" y="1184" />
+  <path x="1212" y="1152" />
+  <path x="1212" y="1153" />
+  <path x="1212" y="1165" />
+  <path x="1212" y="1166" />
+  <path x="1212" y="1183" />
+  <path x="1212" y="1184" />
+  <path x="1212" y="1185" />
+  <path x="1213" y="1152" />
+  <path x="1213" y="1153" />
+  <path x="1213" y="1165" />
+  <path x="1213" y="1166" />
+  <path x="1213" y="1184" />
+  <path x="1213" y="1185" />
+  <path x="1214" y="1151" />
+  <path x="1214" y="1152" />
+  <path x="1214" y="1165" />
+  <path x="1214" y="1166" />
+  <path x="1214" y="1184" />
+  <path x="1214" y="1185" />
+  <path x="1214" y="1186" />
+  <path x="1215" y="1151" />
+  <path x="1215" y="1152" />
+  <path x="1215" y="1164" />
+  <path x="1215" y="1165" />
+  <path x="1215" y="1185" />
+  <path x="1215" y="1186" />
+  <path x="1216" y="1150" />
+  <path x="1216" y="1151" />
+  <path x="1216" y="1164" />
+  <path x="1216" y="1165" />
+  <path x="1216" y="1185" />
+  <path x="1216" y="1186" />
+  <path x="1217" y="1150" />
+  <path x="1217" y="1151" />
+  <path x="1217" y="1164" />
+  <path x="1217" y="1165" />
+  <path x="1217" y="1185" />
+  <path x="1217" y="1186" />
+  <path x="1218" y="1149" />
+  <path x="1218" y="1150" />
+  <path x="1218" y="1164" />
+  <path x="1218" y="1165" />
+  <path x="1218" y="1184" />
+  <path x="1218" y="1185" />
+  <path x="1219" y="1149" />
+  <path x="1219" y="1150" />
+  <path x="1219" y="1164" />
+  <path x="1219" y="1165" />
+  <path x="1219" y="1184" />
+  <path x="1219" y="1185" />
+  <path x="1220" y="1148" />
+  <path x="1220" y="1149" />
+  <path x="1220" y="1164" />
+  <path x="1220" y="1165" />
+  <path x="1220" y="1184" />
+  <path x="1220" y="1185" />
+  <path x="1221" y="1148" />
+  <path x="1221" y="1149" />
+  <path x="1221" y="1164" />
+  <path x="1221" y="1165" />
+  <path x="1221" y="1184" />
+  <path x="1222" y="1147" />
+  <path x="1222" y="1148" />
+  <path x="1222" y="1163" />
+  <path x="1222" y="1164" />
+  <path x="1223" y="1147" />
+  <path x="1223" y="1148" />
+  <path x="1223" y="1163" />
+  <path x="1223" y="1164" />
+  <path x="1224" y="1147" />
+  <path x="1224" y="1163" />
+  <path x="1224" y="1164" />
+  <path x="1225" y="1163" />
+  <path x="1225" y="1164" />
+  <path x="1225" y="1165" />
+  <path x="1226" y="1164" />
+  <path x="1226" y="1165" />
+  <path x="1226" y="1166" />
+  <path x="1226" y="1167" />
+  <path x="1227" y="1165" />
+  <path x="1227" y="1166" />
+  <path x="1227" y="1167" />
+  <path x="1227" y="1168" />
+  <path x="1228" y="1167" />
+  <path x="1228" y="1168" />
+  <path x="1228" y="1169" />
+  <path x="1231" y="1173" />
+  <path x="1232" y="1173" />
+  <path x="1232" y="1174" />
+  <path x="1233" y="1173" />
+  <common x="1208" y="1166" radius="5" />
+  <figure x="1197" y="1144" z="9" art="28672" />
+  <figure x="1206" y="1144" z="9" art="28676" />
+  <figure x="1200" y="1150" z="9" art="28685" />
+  <figure x="1205" y="1150" z="9" art="28674" />
+  <figure x="1182" y="1161" z="8" art="28673" />
+  <figure x="1185" y="1162" z="8" art="28680" />
+  <figure x="1188" y="1163" z="8" art="28683" />
+  <figure x="1222" y="1157" z="9" art="28686" />
+  <figure x="1225" y="1158" z="9" art="28677" />
+  <figure x="1185" y="1145" z="9" art="28678" />
+  <figure x="1187" y="1147" z="9" art="28674" />
+  <figure x="1219" y="1179" z="9" art="28676" />
+  <figure x="1222" y="1180" z="9" art="28672" />
+  <figure x="1186" y="1180" z="10" art="28681" />
+  <figure x="1189" y="1183" z="10" art="28679" />
+  <figure x="1204" y="1189" z="9" art="28685" />
+  <figure x="1206" y="1190" z="9" art="28675" />
+  <figure x="1231" y="1167" z="9" art="28672" />
+  <figure x="1233" y="1169" z="9" art="28678" />
+  <figure x="1222" y="1138" z="7" art="28677" />
+  <figure x="1207" y="1165" z="-1" art="28679" />
+  <figure x="1210" y="1166" z="-1" art="28672" />
+  <figure x="1207" y="1169" z="-1" art="28686" />
+  <figure x="1201" y="1184" z="-1" art="28682" />
+  <furniture room="plaster cottage" id="2659" x="1184" y="1144" z="9" />
+  <furniture room="plaster cottage" id="2652" x="1184" y="1145" z="9" />
+  <furniture room="plaster cottage" id="2353" x="1187" y="1144" z="9" />
+  <furniture room="plaster cottage" id="2352" x="1188" y="1144" z="9" />
+  <furniture room="plaster cottage" id="2889" x="1187" y="1146" z="9" />
+  <furniture room="plaster cottage" id="2862" x="1188" y="1146" z="9" />
+  <furniture room="plaster cottage" id="2453" x="1187" y="1146" z="14" />
+  <furniture room="plaster cottage" id="2512" x="1187" y="1146" z="14" />
+  <furniture room="plaster cottage" id="2604" x="1186" y="1144" z="9" />
+  <furniture room="plaster cottage" id="3090" x="1184" y="1147" z="9" />
+  <furniture room="wooden cottage" id="2353" x="1221" y="1177" z="9" />
+  <furniture room="wooden cottage" id="2352" x="1222" y="1177" z="9" />
+  <furniture room="wooden cottage" id="2889" x="1221" y="1179" z="9" />
+  <furniture room="wooden cottage" id="3088" x="1222" y="1179" z="9" />
+  <furniture room="wooden cottage" id="2453" x="1221" y="1179" z="14" />
+  <furniture room="wooden cottage" id="2512" x="1221" y="1179" z="14" />
+  <furniture room="wooden cottage" id="2604" x="1218" y="1177" z="9" />
+  <furniture room="wooden cottage" id="3650" x="1218" y="1180" z="9" />
+  <furniture room="thatched cottage" id="2353" x="1206" y="1187" z="9" />
+  <furniture room="thatched cottage" id="2352" x="1207" y="1187" z="9" />
+  <furniture room="thatched cottage" id="2889" x="1206" y="1189" z="9" />
+  <furniture room="thatched cottage" id="2862" x="1207" y="1189" z="9" />
+  <furniture room="thatched cottage" id="2453" x="1206" y="1189" z="14" />
+  <furniture room="thatched cottage" id="2512" x="1206" y="1189" z="14" />
+  <furniture room="thatched cottage" id="2604" x="1203" y="1187" z="9" />
+  <furniture room="thatched cottage" id="3650" x="1203" y="1190" z="9" />
+  <furniture room="fieldstone cottage" id="2659" x="1230" y="1166" z="9" />
+  <furniture room="fieldstone cottage" id="2652" x="1230" y="1167" z="9" />
+  <furniture room="fieldstone cottage" id="2353" x="1233" y="1166" z="9" />
+  <furniture room="fieldstone cottage" id="2352" x="1234" y="1166" z="9" />
+  <furniture room="fieldstone cottage" id="2889" x="1233" y="1168" z="9" />
+  <furniture room="fieldstone cottage" id="2862" x="1234" y="1168" z="9" />
+  <furniture room="fieldstone cottage" id="2453" x="1233" y="1168" z="14" />
+  <furniture room="fieldstone cottage" id="2512" x="1233" y="1168" z="14" />
+  <furniture room="fieldstone cottage" id="2604" x="1232" y="1166" z="9" />
+  <furniture room="fieldstone cottage" id="3090" x="1230" y="1169" z="9" />
+  <furniture room="fisher cabin" id="2659" x="1185" y="1182" z="10" />
+  <furniture room="fisher cabin" id="2652" x="1185" y="1183" z="10" />
+  <furniture room="fisher cabin" id="2353" x="1189" y="1178" z="10" />
+  <furniture room="fisher cabin" id="2352" x="1190" y="1178" z="10" />
+  <furniture room="fisher cabin" id="2889" x="1185" y="1179" z="10" />
+  <furniture room="fisher cabin" id="2862" x="1186" y="1179" z="10" />
+  <furniture room="fisher cabin" id="2453" x="1185" y="1179" z="15" />
+  <furniture room="fisher cabin" id="2512" x="1185" y="1179" z="15" />
+  <furniture room="fisher cabin" id="2637" x="1188" y="1177" z="10" />
+  <furniture room="fisher cabin" id="3650" x="1189" y="1180" z="10" />
+  <furniture room="fisher cabin" id="3104" x="1190" y="1183" z="10" />
+  <furniture room="fisher cabin" id="7604" x="1190" y="1181" z="10" />
+  <furniture room="community hall" id="2860" x="1197" y="1149" z="9" />
+  <furniture room="community hall" id="2860" x="1198" y="1149" z="9" />
+  <furniture room="community hall" id="2860" x="1199" y="1149" z="9" />
+  <furniture room="community hall" id="2860" x="1200" y="1149" z="9" />
+  <furniture room="community hall" id="2860" x="1204" y="1149" z="9" />
+  <furniture room="community hall" id="2860" x="1205" y="1149" z="9" />
+  <furniture room="community hall" id="2860" x="1206" y="1149" z="9" />
+  <furniture room="community hall" id="2860" x="1197" y="1151" z="9" />
+  <furniture room="community hall" id="2860" x="1198" y="1151" z="9" />
+  <furniture room="community hall" id="2860" x="1200" y="1151" z="9" />
+  <furniture room="community hall" id="2860" x="1204" y="1151" z="9" />
+  <furniture room="community hall" id="3088" x="1206" y="1151" z="9" />
+  <furniture room="community hall" id="2889" x="1201" y="1147" z="9" />
+  <furniture room="community hall" id="2889" x="1202" y="1147" z="9" />
+  <furniture room="community hall" id="4029" x="1201" y="1147" z="14" />
+  <furniture room="community hall" id="2353" x="1197" y="1141" z="9" />
+  <furniture room="community hall" id="2352" x="1198" y="1141" z="9" />
+  <furniture room="community hall" id="2889" x="1197" y="1143" z="9" />
+  <furniture room="community hall" id="2512" x="1197" y="1143" z="14" />
+  <furniture room="community hall" id="3650" x="1196" y="1141" z="9" />
+  <furniture room="community hall" id="2711" x="1205" y="1141" z="9" />
+  <furniture room="community hall" id="2711" x="1206" y="1141" z="9" />
+  <furniture room="community hall" id="3092" x="1207" y="1141" z="9" />
+  <furniture room="community hall" id="2889" x="1207" y="1143" z="9" />
+  <furniture room="community hall" id="2862" x="1206" y="1143" z="9" />
+  <furniture room="community hall" id="3090" x="1207" y="1144" z="9" />
+  <furniture room="workshop" id="2889" x="1181" y="1160" z="8" />
+  <furniture room="workshop" id="2889" x="1182" y="1160" z="8" />
+  <furniture room="workshop" id="2889" x="1183" y="1160" z="8" />
+  <furniture room="workshop" id="7127" x="1181" y="1160" z="13" />
+  <furniture room="workshop" id="4148" x="1182" y="1160" z="13" />
+  <furniture room="workshop" id="4318" x="1188" y="1160" z="8" />
+  <furniture room="workshop" id="4015" x="1187" y="1162" z="8" />
+  <furniture room="workshop" id="3650" x="1180" y="1162" z="8" />
+  <furniture room="workshop" id="7127" x="1180" y="1163" z="8" />
+  <furniture room="workshop" id="3097" x="1182" y="1162" z="8" />
+  <furniture room="workshop" id="2602" x="1183" y="1161" z="8" />
+  <furniture room="workshop" id="3104" x="1188" y="1164" z="8" />
+  <furniture room="apothecary" id="2712" x="1222" y="1156" z="9" />
+  <furniture room="apothecary" id="2712" x="1223" y="1156" z="9" />
+  <furniture room="apothecary" id="3650" x="1226" y="1156" z="9" />
+  <furniture room="apothecary" id="2889" x="1225" y="1157" z="9" />
+  <furniture room="apothecary" id="3854" x="1225" y="1157" z="14" />
+  <furniture room="apothecary" id="3854" x="1226" y="1157" z="9" />
+  <furniture room="apothecary" id="3088" x="1226" y="1158" z="9" />
+  <furniture room="apothecary" id="3094" x="1226" y="1159" z="9" />
+  <furniture room="common" id="8690" x="1208" y="1166" z="-1" />
+  <furniture room="common" id="2860" x="1205" y="1162" z="-1" />
+  <furniture room="common" id="2861" x="1212" y="1163" z="-1" />
+  <furniture room="common" id="2860" x="1213" y="1168" z="-1" />
+  <furniture room="common" id="2861" x="1209" y="1171" z="-1" />
+  <furniture room="common" id="3645" x="1212" y="1170" z="-1" />
+  <furniture room="common" id="2889" x="1211" y="1169" z="-1" />
+  <furniture room="common" id="7603" x="1194" y="1178" z="-1" />
+  <furniture room="common" id="7127" x="1193" y="1179" z="-1" />
+  <furniture room="wooden cottage" id="3110" x="1218" y="1179" z="9" />
+  <furniture room="wooden cottage" id="3111" x="1219" y="1178" z="9" />
+  <furniture room="wooden cottage" id="3112" x="1220" y="1177" z="9" />
+  <furniture room="thatched cottage" id="3110" x="1203" y="1189" z="9" />
+  <furniture room="thatched cottage" id="3111" x="1204" y="1188" z="9" />
+  <furniture room="thatched cottage" id="3112" x="1205" y="1187" z="9" />
+  <furniture room="apothecary" id="3110" x="1222" y="1159" z="9" />
+  <furniture room="apothecary" id="3111" x="1223" y="1158" z="9" />
+  <furniture room="apothecary" id="3112" x="1224" y="1157" z="9" />
+  <furniture room="old villa" id="2711" x="1216" y="1135" z="7" />
+  <furniture room="old villa" id="2889" x="1216" y="1137" z="7" />
+  <furniture room="old villa" id="2903" x="1216" y="1138" z="7" />
+  <furniture room="old villa" id="4029" x="1216" y="1137" z="12" />
+  <furniture room="old villa" id="3650" x="1224" y="1135" z="7" />
+  <furniture room="old villa" id="2712" x="1223" y="1135" z="7" />
+  <furniture room="old villa" id="2940" x="1223" y="1137" z="7" />
+  <furniture room="old villa" id="2902" x="1224" y="1137" z="7" />
+  <furniture room="old villa" id="3088" x="1223" y="1138" z="7" />
+  <furniture room="old villa" id="2453" x="1223" y="1137" z="13" />
+  <furniture room="old villa" id="2860" x="1216" y="1141" z="7" />
+  <furniture room="old villa" id="10266" x="1217" y="1141" z="7" />
+  <furniture room="old villa" id="2903" x="1218" y="1141" z="7" />
+  <furniture room="old villa" id="3104" x="1216" y="1143" z="7" />
+  <furniture room="old villa" id="2659" x="1216" y="1135" z="27" />
+  <furniture room="old villa" id="2652" x="1216" y="1136" z="27" />
+  <furniture room="old villa" id="2869" x="1217" y="1135" z="27" />
+  <furniture room="old villa" id="2604" x="1216" y="1137" z="27" />
+  <furniture room="old villa" id="3088" x="1218" y="1137" z="27" />
+</lornmere>

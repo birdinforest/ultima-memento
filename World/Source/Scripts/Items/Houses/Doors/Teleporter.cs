@@ -156,6 +156,32 @@ namespace Server.Items
 
 		public virtual void DoTeleport( Mobile m )
 		{
+			if ( Server.Misc.FrostAndEmber.Enabled && !Server.Misc.JarthisCave.MayUse( this, m ) )
+			{
+				Server.Misc.JarthisCave.Deny( m );
+				return;
+			}
+			if ( Server.Misc.FrostAndEmber.Enabled && !Server.Misc.FrostAndEmberCouncil.MayUse( this, m ) )
+			{
+				Server.Misc.FrostAndEmberCouncil.Deny( m );
+				return;
+			}
+			if ( Server.Misc.FrostAndEmber.Enabled && !Server.Misc.FrostAndEmberCoast.MayUse( this, m ) )
+			{
+				Server.Misc.FrostAndEmberCoast.Deny( m );
+				return;
+			}
+			if ( Server.Misc.FrostAndEmber.Enabled && !Server.Misc.FrostAndEmberWorks.MayUse( this, m ) )
+			{
+				Server.Misc.FrostAndEmberWorks.Deny( m );
+				return;
+			}
+			if ( Server.Misc.FrostAndEmber.Enabled && !Server.Misc.FrostAndEmberAscension.MayUse( this, m ) )
+			{
+				Server.Misc.FrostAndEmberAscension.Deny( m );
+				return;
+			}
+
 			Map map = m_MapDest;
 
 			if ( map == null || map == Map.Internal )

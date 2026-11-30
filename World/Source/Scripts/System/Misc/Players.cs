@@ -25,6 +25,14 @@ namespace Server.Misc
 			{
 				return "Titan of Ether";
 			}
+			else if ( ((PlayerMobile)m).CharacterSkill == 67 && ((PlayerMobile)m).Quests != null && ((PlayerMobile)m).Quests.FrostAndEmberVindicator )
+			{
+				return "Last Doubter";
+			}
+			else if ( ((PlayerMobile)m).CharacterSkill == 68 && ((PlayerMobile)m).Quests != null && ((PlayerMobile)m).Quests.FrostAndEmberLedgerTitle )
+			{
+				return "Last Subject";
+			}
 			else if ( m.SkillsTotal > 0 )
 			{
 				Skill highest = GetShowingSkill( m );

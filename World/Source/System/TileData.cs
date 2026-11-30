@@ -21,6 +21,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Security.Cryptography;
 
 namespace Server
 {
@@ -386,6 +387,66 @@ namespace Server
 
 				throw new Exception( String.Format( "TileData: {0} not found", filePath ) );
 			}
+
+			ApplyFrostAndEmberPatch( filePath );
+		}
+
+		private static void ApplyFrostAndEmberPatch( string basePath )
+		{
+			string directory = Environment.GetEnvironmentVariable( "UO_FE_MAP_PATCH_DIRECTORY" );
+			if ( String.IsNullOrWhiteSpace( directory ) )
+				return;
+
+			string patchPath = Path.Combine( directory, "fe-verdata.mul" );
+			string hashPath = Path.Combine( directory, "fe-tiledata-base.sha256" );
+			if ( !File.Exists( patchPath ) || !File.Exists( hashPath ) )
+				throw new FileNotFoundException( "Frost and Ember tiledata patch or base hash is missing", patchPath );
+
+			string expected = File.ReadAllText( hashPath ).Trim();
+			string actual;
+			using ( var source = File.OpenRead( basePath ) )
+			using ( var sha = SHA256.Create() )
+				actual = BitConverter.ToString( sha.ComputeHash( source ) ).Replace( "-", "" ).ToLowerInvariant();
+			if ( !actual.Equals( expected, StringComparison.OrdinalIgnoreCase ) )
+				throw new InvalidDataException( "Frost and Ember tiledata base hash does not match" );
+
+			using ( var stream = File.OpenRead( patchPath ) )
+			using ( var bin = new BinaryReader( stream ) )
+			{
+				int count = bin.ReadInt32();
+				if ( count < 1 || count > 128 || stream.Length < 4 + count * 20 )
+					throw new InvalidDataException( "Invalid Frost and Ember verdata header" );
+				for ( int i = 0; i < count; i++ )
+				{
+					stream.Position = 4 + i * 20;
+					uint fileId = bin.ReadUInt32();
+					uint blockId = bin.ReadUInt32();
+					uint position = bin.ReadUInt32();
+					uint length = bin.ReadUInt32();
+					uint extra = bin.ReadUInt32();
+					if ( fileId != 30 || blockId < 0x200 || blockId >= 0xA00 ||
+						length != 1316 || extra != 0 || (long)position + length > stream.Length )
+						throw new InvalidDataException( "Invalid Frost and Ember tiledata group" );
+
+					int first = (int)(blockId - 0x200) * 32;
+					stream.Position = position + 4; // group header
+					for ( int j = 0; j < 32; j++ )
+					{
+						TileFlag flags = (TileFlag)bin.ReadInt64();
+						int weight = bin.ReadByte();
+						int quality = bin.ReadByte();
+						bin.ReadInt16();
+						bin.ReadByte();
+						int quantity = bin.ReadByte();
+						bin.ReadInt32();
+						bin.ReadByte();
+						int value = bin.ReadByte();
+						int height = bin.ReadByte();
+						m_ItemData[first + j] = new ItemData( ReadNameString( bin ), flags, weight, quality, quantity, value, height );
+					}
+				}
+			}
+			Console.WriteLine( "Frost and Ember: applied tiledata verdata patch." );
 		}
 	}
 }

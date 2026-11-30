@@ -9,7 +9,7 @@ namespace Server.Gumps
         public SkillTitleGump ( Mobile from ) : base ( 50, 50 )
         {
 			string color = "#ddbc4b";
-			int display = 60;
+			int display = 59;
 			int line = 0;
 
             this.Closable=true;
@@ -40,7 +40,7 @@ namespace Server.Gumps
 			Mobile from = sender.Mobile;
 
 			if ( info.ButtonID == 99 ){ ((PlayerMobile)from).CharacterSkill = 0; from.SendSound( 0x4A ); }
-			else if ( info.ButtonID > 0 ){ ((PlayerMobile)from).CharacterSkill = info.ButtonID; from.SendSound( 0x4A ); }
+			else if ( info.ButtonID > 0 && (info.ButtonID != 67 || ((PlayerMobile)from).Quests != null && ((PlayerMobile)from).Quests.FrostAndEmberVindicator) && (info.ButtonID != 68 || ((PlayerMobile)from).Quests != null && ((PlayerMobile)from).Quests.FrostAndEmberLedgerTitle) ){ ((PlayerMobile)from).CharacterSkill = info.ButtonID; from.SendSound( 0x4A ); }
 
 			if ( info.ButtonID > 0 ){ from.SendGump( new SkillTitleGump( from ) ); }
 			else { from.SendGump( new Server.Engines.Help.HelpGump( from, 12 ) ); }
@@ -112,6 +112,8 @@ namespace Server.Gumps
 			else if ( val == 56 ){ skl = 0; txt = "Auto Title"; }
 
 			else if ( val == 57 && player.IsTitanOfEther ){ skl = 66; txt = "Titan of Ether"; }
+			else if ( val == 58 && player.Quests != null && player.Quests.FrostAndEmberVindicator ){ skl = 67; txt = "Last Doubter"; }
+			else if ( val == 59 && player.Quests != null && player.Quests.FrostAndEmberLedgerTitle ){ skl = 68; txt = "Last Subject"; }
 
 			if ( txt != "" )
 			{
@@ -123,7 +125,7 @@ namespace Server.Gumps
 
 				if ( player.CharacterSkill == skl ){ btn = 4018; } else { btn = 3609; }
 				if ( skl == 0 ){ skl = 99; y = y + 28;}
-				if ( skl == 66 ){ y = y + 28;}
+				if ( skl == 66 || skl == 67 || skl == 68 ){ y = y + 28;}
 
 				AddButton(x, y, btn, btn, skl, GumpButtonType.Reply, 0);
 				AddHtml( x+50, y, 252, 20, @"<BODY><BASEFONT Color=" + color + ">" + txt + "</BASEFONT></BODY>", (bool)false, (bool)false);

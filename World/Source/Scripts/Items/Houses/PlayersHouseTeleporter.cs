@@ -192,7 +192,7 @@ namespace Server.Items
 		{
 			if ( Worlds.RegionAllowedTeleport( m_MapDest, m_PointDest, m_PointDest.X, m_PointDest.Y ) == false )
 			{
-				m.SendMessage( "The destination seems magically unreachable." );
+				m.SendMessage( Server.Localization.StringCatalog.ResolveByKey( m.Account, "fe.travel.denied" ) );
 			}
 			else if ( m_Delay == TimeSpan.Zero )
 			{
@@ -211,6 +211,11 @@ namespace Server.Items
 
 		public virtual void DoTeleport( Mobile m )
 		{
+			if ( !Server.Misc.FrostAndEmberTravel.MayUseLink( m, m_MapDest, m_PointDest ) )
+			{
+				m.SendMessage( "The destination seems magically unreachable." );
+				return;
+			}
 			Map map = m_MapDest;
 
 			if ( map == null || map == Map.Internal )

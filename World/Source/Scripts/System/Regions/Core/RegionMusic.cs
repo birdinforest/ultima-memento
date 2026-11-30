@@ -13,6 +13,7 @@ namespace Server.Misc
 		{
 			if ( from is PlayerMobile )
 			{
+				if (FrostAndEmber.Enabled && FrostAndEmberAscension.SendMusic(from as PlayerMobile)) return;
 				string tunes = ((PlayerMobile)from).Preferences.CharMusical;
 				MusicName toPlay = LandMusic[Utility.Random(LandMusic.Length)];
 

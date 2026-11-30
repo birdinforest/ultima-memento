@@ -562,6 +562,11 @@ namespace Server.Spells
 
 		public static bool CheckTravel( Mobile caster, Map map, Point3D loc, TravelCheckType type )
 		{
+			if ( Server.Misc.FrostAndEmberTravel.Blocks( caster, map, loc, type ) )
+			{
+				if ( caster != null ) caster.SendMessage( Server.Localization.StringCatalog.ResolveByKey( caster.Account, "fe.travel.denied" ) );
+				return false;
+			}
 			if( IsInvalid( map, loc ) ) // null, internal, out of bounds
 			{
 				if( caster != null )

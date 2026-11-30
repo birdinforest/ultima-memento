@@ -1695,7 +1695,7 @@ namespace Server.Engines.Help
 			string ContractSailor = PlayerSettings.GetQuestInfo( from, "FishingQuest" );
 			if ( PlayerSettings.GetQuestState( from, "FishingQuest" ) ){ string sSailor = FishingQuestFunctions.QuestStatus( from ); sQuests = sQuests + "-" + sSailor + ".<br><br>"; }
 
-			sQuests = sQuests + OtherQuests( from );
+			sQuests = sQuests + OtherQuests( from ) + Server.Misc.FrostAndEmber.JournalEntry( pm );
 
 			if ( PlayerSettings.GetBardsTaleQuest( from, "BardsTaleMadGodName" ) ){ sQuests = sQuests + "-Learned about the Mad God Tarjan.<br><br>"; }
 			if ( PlayerSettings.GetBardsTaleQuest( from, "BardsTaleCatacombKey" ) ){ sQuests = sQuests + "-The priest from the Mad God Temple gave me the key to the Catacombs.<br><br>"; }

@@ -535,6 +535,8 @@ namespace Server.Misc
 
 		public static bool RegionAllowedTeleport( Map map, Point3D location, int x, int y )
 		{
+			if ( Server.Misc.FrostAndEmberTravel.IsRestricted( map, location ) )
+				return false;
 			Land land = Server.Lands.GetLand( map, location, x, y );
 			Region reg = Region.Find( location, map );
 

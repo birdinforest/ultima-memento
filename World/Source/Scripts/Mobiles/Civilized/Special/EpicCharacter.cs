@@ -83,9 +83,13 @@ namespace Server.Mobiles
 		public override void GetContextMenuEntries( Mobile from, List<ContextMenuEntry> list )
 		{
 			base.GetContextMenuEntries( from, list );
+			bool feContact = FrostAndEmberStageThree.QuestTalkApplies( this, from as PlayerMobile ) ||
+				Server.Misc.FrostAndEmberEpilogue.BritishApplies( this, from as PlayerMobile );
+			if ( feContact )
+				list.Add( new FrostAndEmberBritishTalkEntry( from as PlayerMobile, this ) );
 			if ( !from.Blessed )
 			{
-				list.Add( new SpeechGumpEntry( from, this ) );
+				if ( !feContact ) list.Add( new SpeechGumpEntry( from, this ) );
 				list.Add( new GiftGumpEntry( from, this, true ) );
 			}
 		}
@@ -94,6 +98,10 @@ namespace Server.Mobiles
 		{
 			if ( from == null )
 				return false;
+			if ( FrostAndEmberStageThree.QuestTalkApplies( this, from ) )
+				return FrostAndEmberStageThree.OpenBritish( this, from );
+			if ( Server.Misc.FrostAndEmberEpilogue.BritishApplies( this, from ) )
+				return Server.Misc.FrostAndEmberEpilogue.OpenBritish( this, from );
 
 			new SpeechGumpEntry( from, this ).OnClick();
 			return true;
