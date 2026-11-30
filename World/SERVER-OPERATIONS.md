@@ -19,7 +19,7 @@ cd /Users/forrrest/projects/UO-Memento/ultima-memento/World
 UO_FE_QUEST_ENABLED=1 UO_FE_MAP_PATCH_DIRECTORY=Data/Files/FrostAndEmber mono WorldLinux.exe
 ```
 
-正式服使用 `World/Saves/`，客户端游戏数据使用 `/Users/forrrest/projects/UO-Memento/Client/Data Files/`。FE 地图及 tiledata 差异文件位于 `World/Data/Files/FrostAndEmber/`，该目录是本机部署产物，不由 Git 提交。首次启用会在指定区域添加 FE 人物和互动布置，并将旧强盗寨子符合条件的刷怪点转换；Britain 总部覆盖区的七个旧动态工作／集合点及对应 NPC、互动道具按精确坐标清理。原有任务进度字段保留，FE 任务另行追加到角色存档和任务日志。启用前应备份 `World/Saves/`；停用环境变量不能自动恢复已保存的世界实体或已升级的角色存档。
+正式服使用 `World/Saves/`，客户端游戏数据使用 `/Users/forrrest/projects/UO-Memento/Client/Data Files/`。FE 地图及 tiledata 差异文件位于 `World/Data/Files/FrostAndEmber/`，该目录是本机部署产物，不由 Git 提交。首次启用会在指定区域添加 FE 人物和互动布置，并将旧强盗寨子符合条件的刷怪点转换；Britain 总部覆盖区的六个旧工作点和一个宠物生成标记是按精确坐标清理的目标。首次部署的两个水点高度匹配有误，修复后的代码须重启才会处理其可能的残留；详情见 `Source/Tools/fe-map1-audit.md`。原有任务进度字段保留，FE 任务另行追加到角色存档和任务日志。启用前应备份 `World/Saves/`；停用环境变量不能自动恢复已保存的世界实体或已升级的角色存档。
 
 2026-11-30 接入前的本机备份：`/Users/forrrest/projects/UO-Memento/fe-production-backups/2026-11-30-pre-fe/`。正式服代码提交：`5ce2c82c`。两个 FE 专用 worktree 仍用于后续开发和验证。
 

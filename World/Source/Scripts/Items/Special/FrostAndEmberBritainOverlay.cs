@@ -13,8 +13,8 @@ namespace Server.Misc
         private static readonly Point3D Music = new Point3D(3026, 1081, 0);
         private static readonly Point3D Bard = new Point3D(3025, 1081, 0);
         private static readonly Point3D FisherSouth = new Point3D(3012, 1100, 0);
-        private static readonly Point3D WaterSouth = new Point3D(3014, 1098, 0);
-        private static readonly Point3D WaterNorth = new Point3D(3033, 1079, 0);
+        private static readonly Point3D WaterSouth = new Point3D(3014, 1098, -5);
+        private static readonly Point3D WaterNorth = new Point3D(3033, 1079, -5);
         private static readonly Point3D FisherNorth = new Point3D(3036, 1079, 0);
         private static readonly Point3D Pets = new Point3D(3021, 1071, 0);
 
@@ -30,7 +30,8 @@ namespace Server.Misc
             RemoveWorkingSpot(WaterNorth, "water");
             RemoveWorkingSpot(FisherNorth, "fisherman");
             foreach (var spot in World.Items.Values.OfType<MeetingPets>()
-                .Where(i => !i.Deleted && i.Map == Map.Sosaria && i.Location == Pets).ToList()) spot.Delete();
+                .Where(i => !i.Deleted && i.Map == Map.Sosaria && i.Location == Pets && i.Name == "west")
+                .ToList()) spot.Delete();
 
             RemoveItem<BardHit>(Music);
             RemoveItem<WaterHit>(WaterSouth);
