@@ -54,7 +54,7 @@ def send_email(config, subject, body):
     log("INFO", f"SMTP accepted {subject} for {recipient}")
 
 
-def smtp_config(parser):
+def smtp_config():
     host = os.environ.get("UO_WATCHDOG_SMTP_HOST", "").strip()
     sender = os.environ.get("UO_WATCHDOG_SMTP_FROM", "").strip()
     recipient = os.environ.get("UO_WATCHDOG_SMTP_TO", "birdinforest@gmail.com").strip()
@@ -62,23 +62,23 @@ def smtp_config(parser):
     user = os.environ.get("UO_WATCHDOG_SMTP_USER", "")
     password = os.environ.get("UO_WATCHDOG_SMTP_PASSWORD", "")
     if not host or not sender or not recipient:
-        parser.error("SMTP host, sender and recipient must be set")
+        raise ValueError("SMTP host, sender and recipient must be set")
     default_ports = {"starttls": "587", "ssl": "465", "local": "25"}
     if mode not in default_ports:
-        parser.error("SMTP mode must be starttls, ssl or local")
+        raise ValueError("SMTP mode must be starttls, ssl or local")
     if bool(user) != bool(password):
-        parser.error("set both SMTP user and password, or neither")
+        raise ValueError("set both SMTP user and password, or neither")
     if mode == "local" and (host not in ("localhost", "127.0.0.1", "::1") or user):
-        parser.error("local SMTP requires a loopback address and no authentication")
+        raise ValueError("local SMTP requires a loopback address and no authentication")
     try:
         port = int(os.environ.get("UO_WATCHDOG_SMTP_PORT", default_ports[mode]))
-    except ValueError:
-        parser.error("SMTP port must be an integer from 1 to 65535")
+    except ValueError as error:
+        raise ValueError("SMTP port must be an integer from 1 to 65535") from error
     if not 0 < port < 65536:
-        parser.error("SMTP port must be an integer from 1 to 65535")
+        raise ValueError("SMTP port must be an integer from 1 to 65535")
     for address in (sender, recipient):
         if not re.fullmatch(r"[^\s,@<>]+@[^\s,@<>]+", address):
-            parser.error("SMTP sender and recipient must each be a single email address")
+            raise ValueError("SMTP sender and recipient must each be a single email address")
     return host, port, mode, sender, recipient, user, password
 
 
@@ -111,7 +111,8 @@ def monitor(args, config, label):
             last_pid = last_value.split()[0] if last_value else "unknown"
             body = f"{label}: {details} for {now - last_progress:.0f}s. Last PID: {last_pid}. Heartbeat: {path}"
             log("WARNING", body)
-            pending.append(body)
+            if config is not None:
+                pending.append(body)
             alerted = True
 
         if pending and now >= next_attempt:
@@ -137,7 +138,13 @@ def main():
         parser.error("--heartbeat is required in monitoring mode")
     if not 0 < args.poll_interval <= min(args.timeout, args.startup_grace):
         parser.error("poll interval must be positive and no greater than either timeout")
-    config = smtp_config(parser)
+    try:
+        config = smtp_config()
+    except ValueError as error:
+        if args.test_email:
+            parser.error(str(error))
+        config = None
+        log("WARNING", f"Email alerts disabled; continuing with local alerts: {error}")
     label = socket.gethostname()
     try:
         if args.test_email:
