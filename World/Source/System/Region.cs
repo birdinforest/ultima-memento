@@ -813,7 +813,7 @@ namespace Server
 		}
 
 
-		internal static bool CanMove( Mobile m, Direction d, Point3D newLocation, Point3D oldLocation, Map map )
+		public static bool CanMove( Mobile m, Direction d, Point3D newLocation, Point3D oldLocation, Map map )
 		{
 			Region oldRegion = m.Region;
 			Region newRegion = Find( newLocation, map );

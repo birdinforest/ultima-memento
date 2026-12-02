@@ -1,0 +1,4 @@
+{
+  "flight.dragon.takeoff_blocked": "The dragon cannot take off here.",
+  "flight.dragon.path_blocked": "The dragon cannot fly any farther in that direction."
+}

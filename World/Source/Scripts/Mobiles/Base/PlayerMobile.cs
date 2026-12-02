@@ -1493,6 +1493,10 @@ namespace Server.Mobiles
 
 		public override bool Move( Direction d )
 		{
+			FlyingDragon flyingDragon = Mount as FlyingDragon;
+			if ( flyingDragon != null && flyingDragon.Airborne )
+				return false;
+
 			NetState ns = this.NetState;
 
 			if ( ns != null )
@@ -1662,6 +1666,10 @@ namespace Server.Mobiles
 
 		public override void SetLocation( Point3D loc, bool isTeleport )
 		{
+			FlyingDragon flyingDragon = Mount as FlyingDragon;
+			if ( flyingDragon != null && loc != Location && !flyingDragon.ApplyingFlightStep )
+				flyingDragon.EndFlight( false );
+
 			if ( !isTeleport && AccessLevel == AccessLevel.Player )
 			{
 				// moving, not teleporting
@@ -2211,12 +2219,14 @@ namespace Server.Mobiles
 			}
 
 			Region region = Region.Find(Location, Map);
+			FlyingDragon flyingDragon = Mount as FlyingDragon;
+			bool flightExterior = flyingDragon != null && flyingDragon.ApplyingFlightStep;
 			if ( MySettings.S_NoMountsInCertainRegions && Server.Mobiles.AnimalTrainer.IsNoMountRegion( this, region ) )
 			{
 				mountAble = false;
 				speedAble = Server.Mobiles.AnimalTrainer.AllowMagicSpeed(this, region);
 			}
-			else if ( ( MySettings.S_NoMountBuilding && Server.Misc.Worlds.InBuilding( this ) ) || ( region is HouseRegion && MySettings.S_NoMountsInHouses ) )
+			else if ( !flightExterior && (( MySettings.S_NoMountBuilding && Server.Misc.Worlds.InBuilding( this ) ) || ( region is HouseRegion && MySettings.S_NoMountsInHouses )) )
 			{
 				mountAble = false;
 			}
@@ -2297,6 +2307,10 @@ namespace Server.Mobiles
 
 		protected override void OnMapChange( Map oldMap )
 		{
+			FlyingDragon flyingDragon = Mount as FlyingDragon;
+			if ( flyingDragon != null )
+				flyingDragon.EndFlight( false );
+
 			if ( oldMap != this.Map && Server.Misc.Worlds.IsMainRegion( Server.Misc.Worlds.GetRegionName( this.Map, this.Location ) ) )
 			{
 				Server.Misc.Worlds.EnteredTheLand( this );
@@ -2531,6 +2545,10 @@ namespace Server.Mobiles
 
 		public override bool OnBeforeDeath()
 		{
+			FlyingDragon flyingDragon = Mount as FlyingDragon;
+			if ( flyingDragon != null )
+				flyingDragon.EndFlight( true );
+
 			if ( !MySettings.S_GuardsSentenceDeath && ( this.LastKiller is TownGuards || ( this.LastKiller is BaseVendor && this.LastKiller.WhisperHue != 999 && !(this.LastKiller is PlayerVendor) && !(this.LastKiller is PlayerBarkeeper) ) ) )
 			{
 				Land world = Server.Lands.GetLand( Map, Location, X, Y );

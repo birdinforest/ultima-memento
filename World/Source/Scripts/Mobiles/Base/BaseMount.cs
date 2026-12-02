@@ -157,7 +157,7 @@ namespace Server.Mobiles
 				return;
 			}
 
-			if ( from is PlayerMobile && !PlayerSettings.GetKeys( from, "DragonRiding" ) && ( this is Dragoon || this is RidingDragon || this is GemDragon ) )
+			if ( from is PlayerMobile && !PlayerSettings.GetKeys( from, "DragonRiding" ) && ( this is Dragoon || this is RidingDragon || this is GemDragon || this is FlyingDragon ) )
 			{
 				from.SendMessage( Server.Localization.StringCatalog.ResolveByKey(from.Account, "mob.other.you_have_yet_to_learn_the_secrets_of_riding_draconic_cr") );
 				return;
@@ -289,6 +289,14 @@ namespace Server.Mobiles
 			{
 				if ( m_Rider != value )
 				{
+					FlyingDragon flyingDragon = this as FlyingDragon;
+					if ( flyingDragon != null && m_Rider != null )
+					{
+						flyingDragon.EndFlight( true );
+						if ( m_Rider == value )
+							return;
+					}
+
 					if ( value == null )
 					{
 						Point3D loc = m_Rider.Location;

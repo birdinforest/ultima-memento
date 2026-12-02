@@ -194,6 +194,40 @@ namespace Server.Regions
 			return m_House.CheckAccessibility( item, from );
 		}
 
+		// House IsInside is deliberately unbounded above floors. Flight needs the
+		// physical upper surface of the house, including overhanging roof tiles.
+		internal bool IsDragonFlightExterior( Point3D point )
+		{
+			MultiComponentList components = m_House.Components;
+			int x = point.X - m_House.X - components.Min.X;
+			int y = point.Y - m_House.Y - components.Min.Y;
+			if ( x < 0 || x >= components.Width || y < 0 || y >= components.Height )
+				return true;
+
+			int roofZ = int.MinValue;
+			foreach ( StaticTile tile in m_House.Map.Tiles.GetStaticTiles( point.X, point.Y, true ) )
+			{
+				ItemData data = TileData.ItemTable[tile.ID & TileData.MaxItemValue];
+				if ( (data.Flags & TileFlag.Roof) != 0 )
+					roofZ = Math.Max( roofZ, tile.Z + Math.Max( 1, (int)data.CalcHeight ) );
+			}
+			if ( roofZ != int.MinValue )
+				return point.Z >= roofZ;
+
+			// Tiles without a sloped roof include stairwells, gaps and flat terraces.
+			// Use the house's upper floor or roofline so flight cannot slip into a lower storey.
+			int highestFloor = m_House.Z + 1;
+			foreach ( MultiTileEntry tile in components.List )
+			{
+				ItemData data = TileData.ItemTable[tile.m_ItemID & TileData.MaxItemValue];
+				if ( (data.Flags & TileFlag.Roof) != 0 )
+					highestFloor = Math.Max( highestFloor, m_House.Z + tile.m_OffsetZ + Math.Max( 1, (int)data.CalcHeight ) );
+				else if ( data.Surface && !data.Impassable )
+					highestFloor = Math.Max( highestFloor, m_House.Z + tile.m_OffsetZ + data.CalcHeight );
+			}
+			return point.Z >= highestFloor;
+		}
+
 		private bool m_Recursion;
 
 		// Use OnLocationChanged instead of OnEnter because it can be that we enter a house region even though we're not actually inside the house
@@ -203,6 +237,9 @@ namespace Server.Regions
 				return;
 
 			base.OnLocationChanged( m, oldLocation );
+			FlyingDragon dragon = m.Mount as FlyingDragon;
+			if ( dragon != null && dragon.ApplyingFlightStep && IsDragonFlightExterior( m.Location ) )
+				return;
 
 			m_Recursion = true;
 
@@ -260,6 +297,10 @@ namespace Server.Regions
 		{
 			if ( !base.OnMoveInto( from, d, newLocation, oldLocation ) )
 				return false;
+
+			FlyingDragon dragon = from.Mount as FlyingDragon;
+			if ( dragon != null && dragon.Airborne )
+				return IsDragonFlightExterior( newLocation );
 
 			if ( from is BaseCreature && ((BaseCreature)from).NoHouseRestrictions )
 			{
