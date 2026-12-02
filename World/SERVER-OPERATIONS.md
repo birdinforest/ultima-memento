@@ -80,6 +80,23 @@ pkill -KILL -f WorldLinux.exe 2>/dev/null
 mono WorldLinux.exe > server-start.log 2>&1
 ```
 
+## 头骨清理诊断（存档后卡顿）
+
+Champion 头骨清理在开服时运行一次，之后每小时运行一次。它和自动存档都在游戏主线程执行。如果两者相继运行，`Save done` 后可能紧接着出现清理日志。使用上文的启动命令将标准输出和错误写入 `server-start.log`，再用以下命令查看相关记录。
+
+```bash
+grep -nE 'AutoSave:|Save done|\[Champion System\]' server-start.log | tail -n 40
+```
+
+| 日志 | 含义 |
+| --- | --- |
+| `Cleaning up expired skulls` | 清理回调开始，尚未扫描。 |
+| `Skull scan complete` | 扫描完成。记录世界物品总数、匹配的未删除头骨数量、扫描和生成头骨列表的耗时。 |
+| `Skull deletion complete` | 记录已返回的 `Delete()` 调用次数和累计耗时。 |
+| `Skull property refresh complete` | 记录已返回的 `InvalidateProperties()` 调用次数和累计耗时。 |
+
+所有耗时以毫秒记录。删除和属性刷新沿用原来的逐件处理顺序，两条汇总都在循环结束后输出。如果只看到清理开始，先检查扫描期间的主线程栈。如果扫描已经完成但两个汇总都缺失，先检查逐件处理期间的主线程栈，以区分删除和属性刷新。如果两条汇总都已打印且游戏仍无响应，继续检查随后的主线程任务。故障报告应保留同一轮存档前后的日志，并在重启前尽可能采集主线程栈。
+
 ## 服务器命令
 ### 刷新岛屿地城复活祭坛
 
