@@ -97,6 +97,41 @@ grep -nE 'AutoSave:|Save done|\[Champion System\]' server-start.log | tail -n 40
 
 所有耗时以毫秒记录。删除和属性刷新沿用原来的逐件处理顺序，两条汇总都在循环结束后输出。如果只看到清理开始，先检查扫描期间的主线程栈。如果扫描已经完成但两个汇总都缺失，先检查逐件处理期间的主线程栈，以区分删除和属性刷新。如果两条汇总都已打印且游戏仍无响应，继续检查随后的主线程任务。故障报告应保留同一轮存档前后的日志，并在重启前尽可能采集主线程栈。
 
+## 主循环超时监测（仅告警）
+
+服务器完成一轮定时器、网络处理和发送后才更新心跳，最多每 5 秒写一次。独立监测进程每 5 秒检查一次序号，默认给开服 300 秒，收到推进的心跳后改用 120 秒超时。一次连续超时只写一条 `WARNING` 并发送一封邮件，心跳恢复后才会对下一次超时告警。SMTP 投递失败会记入日志，每 60 秒重试。待发送邮件和去重状态保存在监测进程内存中。
+
+### 启动
+
+重新编译 `WorldLinux.exe` 后，在游戏服所在主机打开两个终端。为每个游戏服实例使用独立的、本机可写的心跳路径。两个终端应以同一运维帐号运行。
+
+游戏服终端，从 `World/` 目录运行：
+
+```bash
+install -d -m 700 "$HOME/.memento-watchdog"
+export UO_WATCHDOG_HEARTBEAT="$HOME/.memento-watchdog/world.heartbeat"
+mono WorldLinux.exe > server-start.log 2>&1
+```
+
+监测终端也从 `World/` 目录运行。填入可用的 SMTP 中继和该中继授权的发件地址。若要求认证，通过宿主机的密钥配置向监测进程注入 `UO_WATCHDOG_SMTP_USER` 和 `UO_WATCHDOG_SMTP_PASSWORD`。默认使用 STARTTLS 和端口 587。隐式 TLS 用 `UO_WATCHDOG_SMTP_MODE=ssl`，默认端口 465。通过 `UO_WATCHDOG_SMTP_PORT` 可覆盖端口。无认证的本机中继可用 `local` 模式和回环地址。
+
+```bash
+export UO_WATCHDOG_SMTP_HOST=smtp.example.com
+export UO_WATCHDOG_SMTP_FROM=alerts@example.com
+export UO_WATCHDOG_SMTP_TO=birdinforest@gmail.com
+python3 Source/Tools/world_watchdog.py \
+  --heartbeat "$HOME/.memento-watchdog/world.heartbeat" >> watchdog.log 2>&1
+```
+
+建议由宿主机的服务管理器分别托管游戏服和监测进程。计划停服时先停监测进程。超时时监测进程只记录告警和发送邮件，游戏服由值班人员处理。阈值可通过 `--timeout`、`--startup-grace` 和 `--poll-interval` 调整，正常启动、备份和存档停顿应留有余量。
+
+### 验证
+
+1. 在监测终端使用相同 SMTP 配置运行 `python3 Source/Tools/world_watchdog.py --test-email`。日志中的 `SMTP accepted` 表示中继已接收，再确认收件箱收到测试邮件。
+2. 正常启动时，检查 `watchdog.log` 出现 `main loop heartbeat detected`。读取心跳文件两次，确认第三列序号增长。
+3. 只在可丢弃的测试实例上，用 `--timeout 20 --startup-grace 300 --poll-interval 2` 启动监测。确认测试游戏服的 PID 后，对它执行 `kill -STOP <测试游戏服PID>`。等待超过 20 秒，确认出现一条 `WARNING` 和一封告警邮件，测试游戏服 PID 仍然存在。继续等一个超时周期，确认没有重复告警。
+4. 用 `kill -CONT <测试游戏服PID>` 恢复测试进程，确认日志出现 `heartbeat recovered`。再次短暂停住该实例，确认下一次超时会重新告警；结束测试前恢复进程。
+
 ## 服务器命令
 ### 刷新岛屿地城复活祭坛
 
