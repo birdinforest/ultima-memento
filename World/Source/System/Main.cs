@@ -534,10 +534,15 @@ namespace Server
 				const int sampleInterval = 100;
 				const float ticksPerSecond = (float)(TimeSpan.TicksPerSecond * sampleInterval);
 
+				string heartbeatPath = Environment.GetEnvironmentVariable( "UO_WATCHDOG_HEARTBEAT" );
+				MainLoopHeartbeat heartbeat = String.IsNullOrWhiteSpace( heartbeatPath )
+					? null : new MainLoopHeartbeat( heartbeatPath, m_Process.Id );
+				int wait = heartbeat == null ? Timeout.Infinite : MainLoopHeartbeat.IntervalMilliseconds;
 				long sample = 0;
 
-				while( m_Signal.WaitOne() )
+				while( true )
 				{
+					m_Signal.WaitOne( wait );
 					Mobile.ProcessDeltaQueue();
 					Item.ProcessDeltaQueue();
 
@@ -557,6 +562,9 @@ namespace Server
 							ticksPerSecond / (now.Ticks - last.Ticks);
 						last = now;
 					}
+
+					if( heartbeat != null )
+						heartbeat.Pulse();
 				}
 			}
 			catch( Exception e )

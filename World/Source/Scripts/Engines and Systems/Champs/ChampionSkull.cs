@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Linq;
 using Server.Engines.CannedEvil;
 using Server.Gumps;
 using Server.Utilities;
@@ -70,13 +72,40 @@ namespace Server.Items
 			{
 				Console.WriteLine("[Champion System]: Cleaning up expired skulls");
 				var expirationTimestamp = DateTime.UtcNow.AddDays(0 - MAX_DAYS_AGE);
-				foreach (var skull in WorldUtilities.ForEachItem<ChampionSkull>(item => !item.Deleted))
+				var scanWatch = Stopwatch.StartNew();
+				int worldItemCount = World.Items.Count;
+				var skulls = WorldUtilities.ForEachItem<ChampionSkull>(item => !item.Deleted).ToList();
+				scanWatch.Stop();
+				Console.WriteLine("[Champion System]: Skull scan complete. World items={0}, matched skulls={1}, elapsed={2:F2} ms.",
+					worldItemCount, skulls.Count, scanWatch.Elapsed.TotalMilliseconds);
+
+				var deleteWatch = new Stopwatch();
+				var refreshWatch = new Stopwatch();
+				int deleteCount = 0;
+				int refreshCount = 0;
+
+				foreach (var skull in skulls)
 				{
 					if (skull.m_Created < expirationTimestamp)
+					{
+						deleteWatch.Start();
 						skull.Delete();
+						deleteWatch.Stop();
+						++deleteCount;
+					}
 					else
+					{
+						refreshWatch.Start();
 						skull.InvalidateProperties();
+						refreshWatch.Stop();
+						++refreshCount;
+					}
 				}
+
+				Console.WriteLine("[Champion System]: Skull deletion complete. Calls={0}, elapsed={1:F2} ms.",
+					deleteCount, deleteWatch.Elapsed.TotalMilliseconds);
+				Console.WriteLine("[Champion System]: Skull property refresh complete. Calls={0}, elapsed={1:F2} ms.",
+					refreshCount, refreshWatch.Elapsed.TotalMilliseconds);
 			});
 		}
 
