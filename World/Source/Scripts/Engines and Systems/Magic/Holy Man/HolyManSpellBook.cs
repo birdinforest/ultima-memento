@@ -74,15 +74,11 @@ namespace Server.Items
 							from.FixedParticles( 0x373A, 10, 15, 5018, EffectLayer.Waist );
 							from.PlaySound( 0x1EA );
 							Owner = from;
-							var symbol = WorldUtilities.FirstOrDefault<HolySymbol>(item => item.owner == from);
-							if ( symbol == null )
+							switch ( HolyManSymbolUtility.EnsureForPlayerDetailed( from, true ) )
 							{
-								from.SendMessage( StringCatalog.Resolve( from.Account, "You pull the symbol from the book and it binds to you." ) );
-								from.AddToBackpack( new HolySymbol( from ) );
-							}
-							else
-							{
-								from.SendMessage( StringCatalog.Resolve( from.Account, "You feel a presence wash over you as you open the book." ) );
+								case HolyManSymbolUtility.EnsureResult.AlreadyOnPlayer:
+									from.SendMessage( StringCatalog.Resolve( from.Account, "You feel a presence wash over you as you open the book." ) );
+									break;
 							}
 							
 							from.AddToBackpack( this );
@@ -106,6 +102,7 @@ namespace Server.Items
 			}
 			else if ( Parent == from || ( pack != null && Parent == pack ) )
 			{
+				HolyManSymbolUtility.EnsureForPlayer( from, true );
 				from.SendSound( 0x55 );
 				from.CloseGump( typeof( HolyManSpellbookGump ) );
 				from.SendGump( new HolyManSpellbookGump( from, this, 1 ) );

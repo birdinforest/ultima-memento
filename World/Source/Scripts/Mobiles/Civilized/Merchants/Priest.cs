@@ -10,6 +10,7 @@ using Server.Misc;
 using Server.Mobiles;
 using Server.Regions;
 using Server.Localization;
+using Server.Utilities;
 
 namespace Server.Mobiles
 {
@@ -110,40 +111,34 @@ namespace Server.Mobiles
 					from.AddToBackpack ( new HolyManSpellbook() );
 
 					string sMessage = Server.Localization.StringCatalog.ResolveFormatByKey(null, "mob.fmt.thank_you_here_is_0_gold_for_your_bravery", reward );
-					int hasSymbol = 0;
-					int hasBook = 0;
 					int isPriest = 0;
 
 					if ( reward >= 1000 && from.Karma >= 2500 && from.Skills[SkillName.Spiritualism].Base > 0 && from.Skills[SkillName.Healing].Base > 0 )
 					{
+						bool hadSymbol = HolyManSymbolUtility.FindOnPlayer( from ) != null
+							|| WorldUtilities.FirstOrDefault<HolySymbol>( s => s.owner == from ) != null;
+						bool hadBook = WorldUtilities.FirstOrDefault<HolyManSpellbook>( b => b.owner == from ) != null;
+
 						foreach ( Item item in World.Items.Values )
 						{
-							if ( item is HolySymbol )
-							{
-								HolySymbol symbol = (HolySymbol)item;
-								if ( symbol.owner == from )
-								{
-									from.AddToBackpack( symbol );
-									hasSymbol = 1;
-								}
-							}
-							else if ( item is HolyManSpellbook )
+							if ( item is HolyManSpellbook )
 							{
 								HolyManSpellbook book = (HolyManSpellbook)item;
 								if ( book.owner == from )
-								{
 									from.AddToBackpack( book );
-									hasBook = 1;
-								}
 							}
 						}
 
-						if ( hasSymbol == 0 ){ from.AddToBackpack ( new HolySymbol( from ) ); }
-						if ( hasBook == 0 ){ HolyManSpellbook tome = new HolyManSpellbook( (ulong)0, from ); from.AddToBackpack ( tome ); }
+						HolyManSymbolUtility.EnsureForPlayer( from, false );
+						if ( !hadBook )
+						{
+							HolyManSpellbook tome = new HolyManSpellbook( (ulong)0, from );
+							from.AddToBackpack( tome );
+						}
 
 						from.SendMessage( Server.Localization.StringCatalog.ResolveByKey(from.Account, "mob.other.you_have_been_given_your_holy_symbol_and_prayer_book") );
 
-						if ( hasSymbol + hasBook == 0 )
+						if ( !hadSymbol && !hadBook )
 						{
 							isPriest = 1;
 							LoggingFunctions.LogGenericQuest( from, "has become a priest" );
