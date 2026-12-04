@@ -1,6 +1,7 @@
 using Server.Gumps;
 using Server.Items;
 using Server.Mobiles;
+using Server.Quests;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -51,16 +52,38 @@ namespace Server.Engines.Avatar
 				player.Backpack.AddItem(new AvatarBook());
 		}
 
-		public void ApplyContext(PlayerMobile player, PlayerContext context)
+		public void ApplyContext( PlayerMobile player, PlayerContext context )
 		{
-			if (!context.Active) return;
+			if ( player == null || !context.Active )
+				return;
 
-			player.StatCap = 100 + context.StatCapLevel * Constants.STAT_CAP_PER_LEVEL;
+			ApplyStatAndSkillCaps( player, context );
+			SoulOrb.Create( player, SoulOrbType.PermadeathPlaceholder );
+		}
 
-			// Skill cap could have changed
+		/// <summary>
+		/// Recomputes Avatar stat and skill caps without side effects (e.g. SoulOrb recreation).
+		/// </summary>
+		public static void ApplyStatAndSkillCaps( PlayerMobile player, PlayerContext context )
+		{
+			if ( player == null || !context.Active )
+				return;
+
+			player.StatCap = ComputeAvatarStatCap( player, context );
 			player.RefreshSkillCap();
+		}
 
-			SoulOrb.Create(player, SoulOrbType.PermadeathPlaceholder);
+		/// <summary>
+		/// Authoritative Avatar stat cap from shop level plus optional Titan of Ether bonus (idempotent).
+		/// </summary>
+		public static int ComputeAvatarStatCap( PlayerMobile player, PlayerContext context )
+		{
+			int cap = 100 + context.StatCapLevel * Constants.STAT_CAP_PER_LEVEL;
+
+			if ( player != null && player.IsTitanOfEther )
+				cap += TitanOfEther.StatCapBonus;
+
+			return cap;
 		}
 
 		public void ClearContext(Mobile mobile)

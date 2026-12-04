@@ -4,6 +4,7 @@ using Server.Misc;
 using Server.Network;
 using Server.Utilities;
 using Server.Localization;
+using Server.Quests;
 using Server.Timers;
 
 namespace Server.Items
@@ -41,8 +42,14 @@ namespace Server.Items
 			m.SendMessage( "You have been given a minion to help you clean up this mess." );
 
 			m.IsTitanOfEther = true;
-			m.RefreshSkillCap();
-			m.StatCap += 50;
+
+			if ( m.Avatar.Active )
+				Engines.Avatar.AvatarEngine.Instance.ApplyContext( m, m.Avatar );
+			else
+			{
+				m.StatCap += TitanOfEther.StatCapBonus;
+				m.RefreshSkillCap();
+			}
 
 			Server.Items.QuestSouvenir.GiveReward( m, "Obelisk Tip", 0, 0x185F );
 			Server.Items.QuestSouvenir.GiveReward( m, "Breath of Air", 0, 0x1860 );

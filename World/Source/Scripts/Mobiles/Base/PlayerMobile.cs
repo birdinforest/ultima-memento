@@ -917,9 +917,12 @@ namespace Server.Mobiles
 			if ( from == null ) return;
 
 			// Move ID skills off the Player
-			if ( from.Avatar.Active && from.Avatar.HasPendingRebirthReport && !from.Avatar.SuppressRebirthReport )
+			if ( from.Avatar.Active )
 			{
-				Timer.DelayCall( TimeSpan.FromSeconds( 2 ), () => AvatarCoreItemMigration.TryShowRebirthReport( from ) );
+				AvatarEngine.ApplyStatAndSkillCaps( from, from.Avatar );
+
+				if ( from.Avatar.HasPendingRebirthReport && !from.Avatar.SuppressRebirthReport )
+					Timer.DelayCall( TimeSpan.FromSeconds( 2 ), () => AvatarCoreItemMigration.TryShowRebirthReport( from ) );
 			}
 
 			if ( from.m_NeedRemoveIDSkills )
