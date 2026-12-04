@@ -30,6 +30,9 @@ namespace Server.Gumps
 			Movable = false;
 		}
 
+		public override int DefaultMaxItems => m_SecuredOnNpc ? 0 : base.DefaultMaxItems;
+		public override int DefaultMaxWeight => m_SecuredOnNpc ? 0 : base.DefaultMaxWeight;
+
 		public CharRestoreBag( Serial serial ) : base( serial ) {}
 
 		/// <summary>

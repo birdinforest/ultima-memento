@@ -48,6 +48,12 @@ namespace Server.Gumps
 	/// </summary>
 	public class BackupItemInfo
 	{
+		public BackupItemInfo Parent { get; set; }
+		public BackupItemInfo SelectionOwner { get; set; }
+		public int Depth { get; set; }
+		public int HiddenDescendants { get; set; }
+		public int HiddenOwnedDescendants { get; set; }
+		public bool StillOwned { get; set; }
 		public string TypeFull   { get; set; }
 		public string TypeShort  { get; set; }
 		public bool   IsEquipped { get; set; }
@@ -118,11 +124,6 @@ namespace Server.Gumps
 		private const int SF_LocationByteXY  = 0x00080000;
 		private const int SF_IntWeight       = 0x01000000;
 
-		private static readonly HashSet<byte> EquippedLayers = new HashSet<byte> {
-			0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,0x09,
-			0x0A,0x0C,0x0D,0x0E,0x0F,0x11,0x12,0x13,0x14,
-			0x16,0x17,0x18
-		};
 
 		private static readonly Dictionary<byte,string> LayerNames = new Dictionary<byte,string> {
 			{0x00,"Invalid"},{0x01,"OneHanded"},{0x02,"TwoHanded"},{0x03,"Shoes"},
@@ -171,7 +172,6 @@ namespace Server.Gumps
 
 				// 3. Parse Items.bin for parent relationships
 				byte[] binData = File.ReadAllBytes( itemsBin );
-				var parentMap   = new Dictionary<int,int>();   // child → parent
 				var childrenMap = new Dictionary<int,List<int>>(); // parent → [children]
 				var propMap     = new Dictionary<int,ParsedItemProps>();
 
@@ -193,23 +193,6 @@ namespace Server.Gumps
 							var props = ParseItemRecord( br );
 							propMap[serial] = props;
 
-							if ( props.Parent.HasValue )
-							{
-								int p = props.Parent.Value;
-								parentMap[serial] = p;
-								if ( !childrenMap.ContainsKey( p ) )
-									childrenMap[p] = new List<int>();
-								childrenMap[p].Add( serial );
-							}
-
-							foreach ( int childSerial in props.ChildrenSerials )
-							{
-								parentMap[childSerial] = serial;
-								if ( !childrenMap.ContainsKey( serial ) )
-									childrenMap[serial] = new List<int>();
-								childrenMap[serial].Add( childSerial );
-							}
-
 							parseOk++;
 						}
 					}
@@ -218,6 +201,21 @@ namespace Server.Gumps
 						parseFail++;
 					}
 				}
+
+				// The child's saved Parent is authoritative. A saved contents list gives
+				// sibling order, and can recover a link when the child could not be parsed.
+				foreach ( var entry in propMap )
+				{
+					foreach ( int child in entry.Value.ChildrenSerials )
+					{
+						if ( !propMap.TryGetValue( child, out var childProps ) || childProps.Parent == entry.Key )
+							AddChild( childrenMap, entry.Key, child );
+					}
+				}
+
+				foreach ( var entry in propMap )
+					if ( entry.Value.Parent.HasValue )
+						AddChild( childrenMap, entry.Value.Parent.Value, entry.Key );
 
 				// 4. Find direct items of the character
 				var directItems = new List<int>();
@@ -241,19 +239,20 @@ namespace Server.Gumps
 					}
 				}
 
-				var addedSerials = new HashSet<int>();
+				var addedSerials = new HashSet<int> { backpackSerial };
+				Mobile owner = World.FindMobile( charSerial );
+				if ( owner == null || !string.Equals( owner.Account?.Username, accountName, StringComparison.OrdinalIgnoreCase ) )
+					owner = null;
 
-				// 5. Collect equipped items
-				foreach ( int s in directItems )
-				{
-					if ( s == backpackSerial ) continue;
-					AddItem( s, true, serialMap, propMap, binData, items, addedSerials );
-				}
+				foreach ( int serial in directItems )
+					CollectItemTree( serial, null, serial != backpackSerial, 0, owner, childrenMap,
+						serialMap, propMap, binData, items, addedSerials );
 
-				// 6. Collect backpack contents
-				if ( backpackSerial != -1 )
-					CollectContainerContents( backpackSerial, childrenMap, serialMap, propMap, binData, items, addedSerials );
-				else
+				if ( backpackSerial != -1 && childrenMap.TryGetValue( backpackSerial, out var backpackItems ) )
+					foreach ( int serial in backpackItems )
+						CollectItemTree( serial, null, false, 0, owner, childrenMap,
+							serialMap, propMap, binData, items, addedSerials );
+				else if ( backpackSerial == -1 )
 					errors.Add( "Backpack not found — only equipped items listed." );
 
 				int total = items.Count;
@@ -270,143 +269,111 @@ namespace Server.Gumps
 			}
 		}
 
-		private static void AddItem( int serial, bool isEquipped,
-			Dictionary<int,(string TypeFull, long Pos, int Length)> serialMap,
-			Dictionary<int,ParsedItemProps> propMap,
-			byte[] binData,
-			List<BackupItemInfo> items,
-			HashSet<int> addedSerials )
+		private static void AddChild( Dictionary<int,List<int>> children, int parent, int serial )
 		{
-			if ( !serialMap.TryGetValue( serial, out var entry ) )
-				return;
-			string tf = entry.TypeFull ?? "";
-			if ( tf.IndexOf( "BankBox", StringComparison.OrdinalIgnoreCase ) >= 0 )
-				return;
-			if ( !addedSerials.Add( serial ) )
+			if ( !children.TryGetValue( parent, out var siblings ) )
+				children[parent] = siblings = new List<int>();
+
+			if ( !siblings.Contains( serial ) )
+				siblings.Add( serial );
+		}
+
+		private static void CollectItemTree( int serial, BackupItemInfo parent, bool equipped, int depth, Mobile owner,
+			Dictionary<int,List<int>> children, Dictionary<int,(string TypeFull, long Pos, int Length)> records,
+			Dictionary<int,ParsedItemProps> properties, byte[] data, List<BackupItemInfo> items, HashSet<int> visited )
+		{
+			if ( !records.TryGetValue( serial, out var record ) || !visited.Add( serial ) ||
+				record.TypeFull.IndexOf( "BankBox", StringComparison.OrdinalIgnoreCase ) >= 0 )
 				return;
 
 			var info = new BackupItemInfo
 			{
-				TypeFull   = entry.TypeFull,
-				TypeShort  = ShortTypeName( entry.TypeFull ),
-				IsEquipped = isEquipped,
-				Selected   = true,
-				Amount     = 1,
+				Parent = parent,
+				Depth = depth,
+				TypeFull = record.TypeFull,
+				TypeShort = ShortTypeName( record.TypeFull ),
+				IsEquipped = equipped,
+				Selected = true,
+				Amount = 1
 			};
 
-			if ( binData != null && entry.Length > 0 && entry.Pos >= 0 &&
-			     entry.Pos + entry.Length <= binData.Length )
+			if ( depth >= 2 )
 			{
-				var blob = new byte[entry.Length];
-				Buffer.BlockCopy( binData, (int)entry.Pos, blob, 0, entry.Length );
-				info.SerializeBlob = blob;
+				info.SelectionOwner = parent.SelectionOwner ?? parent;
+				info.SelectionOwner.HiddenDescendants++;
 			}
 
-			if ( propMap.TryGetValue( serial, out var props ) )
+			if ( owner != null )
 			{
-				info.Hue       = props.Hue;
-				info.Amount    = props.Amount > 0 ? props.Amount : 1;
-				info.Name      = props.Name;
-				info.Layer     = props.Layer != 0 && LayerNames.ContainsKey( props.Layer )
-					? LayerNames[props.Layer] : $"Layer_{props.Layer}";
-				info.FullProps = props;  // attach complete parsed properties
+				Item current = World.FindItem( serial );
+				info.StillOwned = current != null && !current.Deleted &&
+					current.GetType().FullName == info.TypeFull && current.RootParent == owner;
+				if ( info.StillOwned && info.SelectionOwner != null )
+					info.SelectionOwner.HiddenOwnedDescendants++;
+			}
+
+			if ( record.Length > 0 && record.Pos >= 0 && record.Pos <= data.Length - record.Length )
+			{
+				info.SerializeBlob = new byte[record.Length];
+				Buffer.BlockCopy( data, (int)record.Pos, info.SerializeBlob, 0, record.Length );
+			}
+
+			if ( properties.TryGetValue( serial, out var props ) )
+			{
+				info.Hue = props.Hue;
+				info.Amount = Math.Max( 1, props.Amount );
+				info.Name = props.Name;
+				info.Layer = LayerNames.TryGetValue( props.Layer, out var layer ) ? layer : "";
+				info.FullProps = props;
 			}
 
 			items.Add( info );
+			if ( children.TryGetValue( serial, out var contents ) )
+				foreach ( int child in contents )
+					CollectItemTree( child, info, false, depth + 1, owner, children, records, properties, data, items, visited );
 		}
 
-		private static void CollectContainerContents( int containerSerial,
-			Dictionary<int,List<int>> childrenMap,
-			Dictionary<int,(string TypeFull, long Pos, int Length)> serialMap,
-			Dictionary<int,ParsedItemProps> propMap,
-			byte[] binData,
-			List<BackupItemInfo> items,
-			HashSet<int> addedSerials,
-			int depth = 0 )
+		/// <summary>Reads a backup record into an unregistered item for preflight.</summary>
+		public static Item DeserializeItemFromBlob( BackupItemInfo info )
 		{
-			if ( depth > 5 || !childrenMap.ContainsKey( containerSerial ) )
-				return;
+			Type type = ScriptCompiler.FindTypeByFullName( info.TypeFull ) ?? ScriptCompiler.FindTypeByName( info.TypeShort );
+			if ( type == null || type.IsAbstract || !typeof( Item ).IsAssignableFrom( type ) ||
+				info.SerializeBlob == null || info.SerializeBlob.Length == 0 )
+				throw new InvalidDataException( "No compatible item record." );
 
-			foreach ( int s in childrenMap[containerSerial] )
-			{
-				AddItem( s, false, serialMap, propMap, binData, items, addedSerials );
+			var constructor = type.GetConstructor( new[] { typeof( Serial ) } );
+			if ( constructor == null )
+				throw new InvalidDataException( "No serialization constructor." );
 
-				string tn = serialMap.TryGetValue( s, out var e ) ? e.TypeFull : "";
-				if ( IsContainerType( tn ) )
-					CollectContainerContents( s, childrenMap, serialMap, propMap, binData, items, addedSerials, depth + 1 );
-			}
-		}
-
-		/// <summary>
-		/// Reconstructs an item via <see cref="Item.Deserialize"/> from its backup blob,
-		/// matching world load (weapons, armor, spellbook content, etc.).
-		/// </summary>
-		public static Item DeserializeItemFromBlob( string logPath, BackupItemInfo info, Type itemType )
-		{
-			if ( info == null || itemType == null || info.SerializeBlob == null || info.SerializeBlob.Length == 0 )
-				return null;
-
-			Item item;
-
-			try
-			{
-				item = (Item)Activator.CreateInstance( itemType );
-			}
-			catch
-			{
-				return null;
-			}
-
-			if ( item == null )
-				return null;
-
+			Serial serial = Server.Serial.NewItem;
+			Item item = null;
 			World.BeginCharRestoreItemLoad( info.TypeFull );
 
 			try
 			{
-				using ( var ms = new MemoryStream( info.SerializeBlob, false ) )
-				using ( var binReader = new BinaryReader( ms, Encoding.UTF8 ) )
+				item = (Item)constructor.Invoke( new object[] { serial } );
+				using ( var stream = new MemoryStream( info.SerializeBlob, false ) )
+				using ( var binary = new BinaryReader( stream, Encoding.UTF8 ) )
 				{
-					var reader = new BinaryFileReader( binReader );
+					var reader = new BinaryFileReader( binary );
 					item.Deserialize( reader );
-
-					if ( reader.Position != info.SerializeBlob.Length )
-					{
-						CharRestoreLogger.LogItemFail( logPath, info,
-							$"Deserialize length mismatch: read {reader.Position}, expected {info.SerializeBlob.Length}" );
-					}
+					if ( item.Deleted || reader.Position != stream.Length )
+						throw new InvalidDataException( "The saved item could not be fully deserialized." );
 				}
+
+				item.Internalize();
+				return item;
 			}
-			catch ( Exception ex )
+			catch
 			{
-				CharRestoreLogger.LogItemFail( logPath, info, $"Deserialize failed: {ex.Message}" );
-				try { if ( !item.Deleted ) item.Delete(); } catch { }
-				return null;
+				if ( item != null && !item.Deleted )
+					item.Delete();
+				throw;
 			}
 			finally
 			{
 				World.EndCharRestoreItemLoad();
 			}
-
-			if ( item.Deleted )
-				return null;
-
-			item.Parent = null;
-			item.Internalize();
-
-			return item;
-		}
-
-		private static bool IsContainerType( string typeFull )
-		{
-			string s = typeFull ?? "";
-			return s.IndexOf( "Bag", StringComparison.OrdinalIgnoreCase ) >= 0
-				|| s.IndexOf( "Backpack", StringComparison.OrdinalIgnoreCase ) >= 0
-				|| s.IndexOf( "Pouch", StringComparison.OrdinalIgnoreCase ) >= 0
-				|| s.IndexOf( "Container", StringComparison.OrdinalIgnoreCase ) >= 0
-				|| s.IndexOf( "Chest", StringComparison.OrdinalIgnoreCase ) >= 0
-				|| s.IndexOf( "Box", StringComparison.OrdinalIgnoreCase ) >= 0
-				|| s.IndexOf( "Sack", StringComparison.OrdinalIgnoreCase ) >= 0;
 		}
 
 		private static string ShortTypeName( string fullName )
@@ -909,6 +876,7 @@ namespace Server.Gumps
 
 		// Item list (populated after analysis)
 		private List<BackupItemInfo> m_Items = new List<BackupItemInfo>();
+		private readonly List<BackupItemInfo> m_VisibleItems;
 
 		// NPC config
 		private string m_TargetPlayerName = "";
@@ -935,6 +903,7 @@ namespace Server.Gumps
 			m_CharName         = charName;
 			m_StatusText       = statusText ?? "";
 			m_Items            = items ?? new List<BackupItemInfo>();
+			m_VisibleItems     = m_Items.FindAll( item => item.SelectionOwner == null );
 			m_TargetPlayerName = targetPlayerName;
 			m_PersonalNote     = personalNote;
 			m_Theme            = CharRestoreThemes.Parse( theme );
@@ -1041,12 +1010,12 @@ namespace Server.Gumps
 		private void DrawItemsPage()
 		{
 			int start    = m_ItemPage * ItemsPerPage;
-			int end      = Math.Min( start + ItemsPerPage, m_Items.Count );
-			int totalPages = (int)Math.Ceiling( (double)m_Items.Count / ItemsPerPage );
+			int end      = Math.Min( start + ItemsPerPage, m_VisibleItems.Count );
+			int totalPages = (int)Math.Ceiling( (double)m_VisibleItems.Count / ItemsPerPage );
 
 		string itemsHint = string.Format(
 			L( "charrestore.gump.msg.items_hint",
-				"Items from backup ({0} total). Check items to include in the restoration." ),
+				"Backup items ({0}). +N groups deeper items. Owned marks items the character still has." ),
 			m_Items.Count );
 		AddHtml( 20, 72, GumpW - 40, 20,
 			"<BODY><BASEFONT Color=" + LabelColor + ">" + itemsHint + "</BASEFONT></BODY>",
@@ -1057,24 +1026,35 @@ namespace Server.Gumps
 		AddLabel( 80,  92, 0x64, "Type" );
 		AddLabel( 330, 92, 0x64, L( "charrestore.gump.lbl.hue",    "Hue" ) );
 		AddLabel( 380, 92, 0x64, L( "charrestore.gump.lbl.amount", "Amt" ) );
-		AddLabel( 430, 92, 0x64, L( "charrestore.gump.lbl.layer",  "Layer" ) );
+		AddLabel( 430, 92, 0x64, L( "charrestore.gump.lbl.status", "Status" ) );
 
 			// Item rows
 			int y = 110;
 			for ( int i = start; i < end; i++ )
 			{
-				BackupItemInfo item = m_Items[i];
+				BackupItemInfo item = m_VisibleItems[i];
 				int checkId = 200 + i;
 
 				AddCheck( 22, y, 0xD2, 0xD3, item.Selected, checkId );
-				AddLabel( 50, y, item.IsEquipped ? 0x59 : 0x5A, item.TypeShort );
-
+				int indent = item.Depth * 15;
+				string label = item.TypeShort;
 				if ( !string.IsNullOrEmpty( item.Name ) )
-					AddLabel( 220, y, 0x480, $"({item.Name})" );
+					label += " (" + item.Name + ")";
+				if ( item.HiddenDescendants > 0 )
+					label = "+" + item.HiddenDescendants + " " + label;
 
+				AddLabelCropped( 50 + indent, y, 275 - indent, 18, item.IsEquipped ? 0x59 : 0x5A, label );
 				AddLabel( 330, y, 0x5A, item.Hue == 0 ? "—" : $"#{item.Hue:X}" );
-				AddLabel( 385, y, 0x5A, item.Amount.ToString() );
-				AddLabel( 430, y, item.IsEquipped ? 0x59 : 0x480, item.Layer ?? "" );
+				AddLabel( 380, y, 0x5A, item.Amount.ToString() );
+				if ( item.StillOwned || item.HiddenOwnedDescendants > 0 )
+				{
+					string owned = item.StillOwned ? L( "charrestore.gump.lbl.owned", "Owned" ) : "";
+					if ( item.HiddenOwnedDescendants > 0 )
+						owned += " +" + item.HiddenOwnedDescendants;
+					AddLabel( 430, y, 0x35, owned );
+				}
+				else if ( item.IsEquipped )
+					AddLabel( 430, y, 0x59, item.Layer ?? "" );
 
 				y += 22;
 			}
@@ -1116,7 +1096,7 @@ namespace Server.Gumps
 		{
 			int selectedCount = 0;
 			foreach ( var item in m_Items )
-				if ( item.Selected ) selectedCount++;
+				if ( (item.SelectionOwner ?? item).Selected ) selectedCount++;
 
 		int y = 72;
 		string npcHint = string.Format(
@@ -1209,9 +1189,9 @@ namespace Server.Gumps
 		if ( m_Page == PageItems )
 		{
 			int pageStart = m_ItemPage * ItemsPerPage;
-			int pageEnd   = Math.Min( pageStart + ItemsPerPage, m_Items.Count );
+			int pageEnd   = Math.Min( pageStart + ItemsPerPage, m_VisibleItems.Count );
 			for ( int i = pageStart; i < pageEnd; i++ )
-				m_Items[i].Selected = info.IsSwitched( 200 + i );
+				m_VisibleItems[i].Selected = info.IsSwitched( 200 + i );
 		}
 
 			switch ( info.ButtonID )
@@ -1289,8 +1269,8 @@ namespace Server.Gumps
 					return;
 				case 21:
 				{
-					int maxPage = (int)Math.Ceiling( (double)m_Items.Count / ItemsPerPage ) - 1;
-					Reopen( from, PageItems, Math.Min( maxPage, m_ItemPage + 1 ),
+					int maxPage = (int)Math.Ceiling( (double)m_VisibleItems.Count / ItemsPerPage ) - 1;
+					Reopen( from, PageItems, Math.Max( 0, Math.Min( maxPage, m_ItemPage + 1 ) ),
 						backupPath, accountName, charName, m_StatusText, m_Items, targetName, personalNote );
 					return;
 				}
@@ -1353,8 +1333,76 @@ namespace Server.Gumps
 	// NPC spawning — defensive, fully logged
 	// ----------------------------------------------------------------
 
-	/// <summary>Maximum items allowed per restore session to prevent memory exhaustion.</summary>
-	private const int MaxRestoreItems = 500;
+	private List<Item> PrepareRestore( List<BackupItemInfo> selected, out List<Item> roots )
+	{
+		var staged = new Dictionary<BackupItemInfo,Item>();
+		var contents = new Dictionary<BackupItemInfo,List<BackupItemInfo>>();
+		var all = new List<Item>();
+		roots = new List<Item>();
+		try
+		{
+			foreach ( BackupItemInfo info in selected )
+			{
+				Item item;
+				try
+				{
+					item = BackupSaveAnalyzer.DeserializeItemFromBlob( info );
+				}
+				catch ( Exception ex )
+				{
+					throw new InvalidDataException( info.DisplayLabel + " (" + ex.GetBaseException().Message + ")", ex );
+				}
+				staged.Add( info, item );
+				all.Add( item );
+				if ( info.Parent == null )
+				{
+					roots.Add( item );
+				}
+				else
+				{
+					if ( !contents.TryGetValue( info.Parent, out var children ) )
+						contents[info.Parent] = children = new List<BackupItemInfo>();
+					children.Add( info );
+				}
+			}
+
+			// Complete each descendant before measuring it against its original parent.
+			for ( int index = selected.Count - 1; index >= 0; index-- )
+			{
+				BackupItemInfo info = selected[index];
+				if ( !contents.TryGetValue( info, out var children ) )
+					continue;
+
+				if ( !(staged[info] is Container parent) )
+					throw new InvalidDataException( info.DisplayLabel );
+
+				foreach ( BackupItemInfo description in children )
+				{
+					Item child = staged[description];
+					long itemCount = (long)parent.TotalItems + (child.IsVirtualItem ? 0 : child.TotalItems + 1L);
+					long weight = (long)parent.TotalWeight + child.TotalWeight + child.PileWeight;
+					if ( (parent.MaxItems > 0 && itemCount > parent.MaxItems) ||
+						(parent.MaxWeight > 0 && weight > parent.MaxWeight) )
+						throw new InvalidOperationException( string.Format(
+							L( "charrestore.gump.msg.capacity", "{0} exceeds capacity ({1}/{2} items, {3}/{4} stones)." ),
+							info.DisplayLabel, itemCount, parent.MaxItems, weight, parent.MaxWeight ) );
+
+					parent.DropItem( child );
+					if ( child.Parent != parent )
+						throw new InvalidDataException( description.DisplayLabel );
+				}
+			}
+
+			return all;
+		}
+		catch
+		{
+			foreach ( Item item in all )
+				if ( !item.Deleted )
+					item.Delete();
+			throw;
+		}
+	}
 
 	private void SpawnRestorerNPC( Mobile from, string targetName, string personalNote,
 		string backupPath, string accountName, string charName )
@@ -1368,7 +1416,7 @@ namespace Server.Gumps
 
 		var selectedItems = new List<BackupItemInfo>();
 		foreach ( var item in m_Items )
-			if ( item.Selected )
+			if ( (item.SelectionOwner ?? item).Selected )
 				selectedItems.Add( item );
 
 		if ( selectedItems.Count == 0 )
@@ -1383,17 +1431,47 @@ namespace Server.Gumps
 			return;
 		}
 
-		if ( selectedItems.Count > MaxRestoreItems )
+		var selected = new HashSet<BackupItemInfo>( selectedItems );
+		foreach ( BackupItemInfo item in selectedItems )
 		{
-			from.SendMessage( 0x20, $"Too many items selected ({selectedItems.Count}). Maximum is {MaxRestoreItems}." );
+			if ( item.Parent != null && !selected.Contains( item.Parent ) )
+			{
+				from.SendMessage( 0x20, string.Format(
+					L( "charrestore.gump.msg.select_container", "Select {0} to restore its contents." ), item.Parent.DisplayLabel ) );
+				Reopen( from, PageItems, m_ItemPage, backupPath, accountName, charName,
+					m_StatusText, m_Items, targetName, personalNote );
+				return;
+			}
+		}
+
+		if ( World.Saving )
+		{
+			from.SendMessage( 0x20, L( "charrestore.gump.msg.world_saving", "The world is saving. Retry when the save finishes." ) );
+			Reopen( from, PageNPCConfig, m_ItemPage, backupPath, accountName, charName, m_StatusText, m_Items, targetName, personalNote );
 			return;
 		}
 
-		// Begin disk log
 		string logPath = CharRestoreLogger.BeginSession(
 			from, backupPath, accountName, charName,
 			string.IsNullOrWhiteSpace( targetName ) ? "(not set)" : targetName,
 			selectedItems.Count );
+
+		List<Item> all;
+		List<Item> roots;
+		try
+		{
+			all = PrepareRestore( selectedItems, out roots );
+		}
+		catch ( Exception ex )
+		{
+			CharRestoreLogger.LogError( logPath, "Restore preflight", ex );
+			string message = string.Format(
+				L( "charrestore.gump.msg.preflight_failed", "Restore stopped before spawning. {0}" ), ex.Message );
+			from.SendMessage( 0x20, message );
+			Reopen( from, PageNPCConfig, m_ItemPage, backupPath, accountName, charName,
+				message, m_Items, targetName, personalNote );
+			return;
+		}
 
 		// Build the restoration bag
 		string bundleName = StringCatalog.TryResolveByKey(
@@ -1401,58 +1479,36 @@ namespace Server.Gumps
 			CharRestoreThemes.ThemeKey( m_Theme, "npc.bundle_name" ) ) ?? "Restoration Bundle";
 
 		CharRestoreBag bag = null;
-		try { bag = new CharRestoreBag(); }
+		try
+		{
+			bag = new CharRestoreBag();
+			bag.Name = bundleName;
+			bag.TargetName = string.IsNullOrWhiteSpace( targetName ) ? null : targetName.Trim();
+			foreach ( Item item in roots )
+			{
+				bag.DropItem( item );
+				if ( item.Parent != bag )
+					throw new InvalidOperationException( "Unable to attach restoration item." );
+			}
+
+			for ( int i = 0; i < all.Count; i++ )
+			{
+				World.AddItem( all[i] );
+				CharRestoreLogger.LogItemCreate( logPath, selectedItems[i], all[i] );
+			}
+		}
 		catch ( Exception ex )
 		{
 			CharRestoreLogger.LogError( logPath, "Bag creation", ex );
+			bag?.Delete();
+			foreach ( Item item in all )
+				if ( !item.Deleted )
+					item.Delete();
 			from.SendMessage( 0x20, StringCatalog.ResolveByKey( from.Account, "eng.internal_error_could_not_create_restoration_bag_dot" ) );
 			return;
 		}
-		bag.Name = bundleName;
-		bag.TargetName = string.IsNullOrWhiteSpace( targetName ) ? null : targetName.Trim();
 
-		int created = 0, failed = 0;
-
-		foreach ( BackupItemInfo itemInfo in selectedItems )
-		{
-			if ( itemInfo == null )
-			{
-				failed++;
-				CharRestoreLogger.LogItemFail( logPath, new BackupItemInfo { TypeShort = "(null entry)" }, "Null BackupItemInfo" );
-				continue;
-			}
-
-			Item newItem = TryCreateItem( logPath, itemInfo, ref failed );
-			if ( newItem == null )
-				continue;
-
-			try
-			{
-				bag.DropItem( newItem );
-				CharRestoreLogger.LogItemCreate( logPath, itemInfo, newItem );
-				created++;
-			}
-			catch ( Exception ex )
-			{
-				CharRestoreLogger.LogItemFail( logPath, itemInfo, $"DropItem failed: {ex.Message}" );
-				// Safe cleanup: delete the orphaned item so it doesn't persist in World
-				try { if ( !newItem.Deleted ) newItem.Delete(); } catch { }
-				failed++;
-			}
-		}
-
-		if ( created == 0 )
-		{
-			CharRestoreLogger.LogError( logPath, "SpawnRestorerNPC",
-				new InvalidOperationException( $"Zero items created ({failed} failures)." ) );
-			try { bag.Delete(); } catch { }
-			string msg = $"Could not create any items ({failed} failed). Check type names in the backup manifest.";
-			from.SendMessage( 0x20, msg );
-			Reopen( from, m_Page, m_ItemPage, backupPath, accountName, charName,
-				msg, m_Items, targetName, personalNote );
-			return;
-		}
-
+		int created = all.Count;
 		// Spawn NPC
 		LostItemsRestorerNPC npc;
 		try
@@ -1507,10 +1563,9 @@ namespace Server.Gumps
 		}
 		catch { /* Non-critical visual; never crash for this */ }
 
-		CharRestoreLogger.LogSessionSummary( logPath, created, failed, bag, npc );
+		CharRestoreLogger.LogSessionSummary( logPath, created, 0, bag, npc );
 
-		string result = $"NPC spawned at your location with {created} item(s)" +
-			( failed > 0 ? $" ({failed} type(s) could not be created — see log)" : "" ) +
+		string result = string.Format( L( "charrestore.gump.msg.spawned", "NPC spawned with {0} items." ), created ) +
 			( !string.IsNullOrEmpty( npc.TargetName ) ? $". Waiting for '{npc.TargetName}'." : "." );
 
 		from.SendMessage( 0x35, result );
@@ -1522,244 +1577,6 @@ namespace Server.Gumps
 		Reopen( from, PageNPCConfig, m_ItemPage, backupPath, accountName, charName,
 			result, m_Items, targetName, personalNote );
 	}
-
-	/// <summary>
-	/// Attempts to create a single game item from a <see cref="BackupItemInfo"/>
-	/// using full save deserialization when <see cref="BackupItemInfo.SerializeBlob"/>
-	/// is available.
-	/// </summary>
-	private static Item TryCreateItem( string logPath, BackupItemInfo info, ref int failed )
-	{
-		// ── 1. Locate the type ──────────────────────────────────────────
-		Type t = null;
-		try
-		{
-			if ( !string.IsNullOrEmpty( info.TypeFull ) )
-				t = ScriptCompiler.FindTypeByFullName( info.TypeFull );
-			if ( t == null && !string.IsNullOrEmpty( info.TypeShort ) )
-				t = ScriptCompiler.FindTypeByName( info.TypeShort );
-		}
-		catch ( Exception ex )
-		{
-			CharRestoreLogger.LogItemFail( logPath, info, $"Type lookup exception: {ex.Message}" );
-			failed++; return null;
-		}
-
-		if ( t == null )
-		{
-			CharRestoreLogger.LogItemFail( logPath, info, "Type not found in script assembly" );
-			failed++; return null;
-		}
-
-		if ( !typeof( Item ).IsAssignableFrom( t ) || t.IsAbstract )
-		{
-			CharRestoreLogger.LogItemFail( logPath, info, "Type is not a concrete Item subclass" );
-			failed++; return null;
-		}
-
-		if ( t.GetConstructor( Type.EmptyTypes ) == null )
-		{
-			CharRestoreLogger.LogItemFail( logPath, info, "No no-arg constructor — cannot safely instantiate" );
-			failed++; return null;
-		}
-
-		// ── 2. Full deserialize from backup blob (subclass stats, spellbook content, …) ──
-		Item newItem = BackupSaveAnalyzer.DeserializeItemFromBlob( logPath, info, t );
-
-		if ( newItem != null && !newItem.Deleted )
-			return newItem;
-
-		// ── 3. Fallback: base fields only when blob missing or deserialize failed ──
-		try { newItem = (Item)Activator.CreateInstance( t ); }
-		catch ( Exception ex )
-		{
-			CharRestoreLogger.LogItemFail( logPath, info,
-				$"Constructor threw: {ex.InnerException?.Message ?? ex.Message}" );
-			failed++; return null;
-		}
-
-		if ( newItem == null || newItem.Deleted )
-		{
-			CharRestoreLogger.LogItemFail( logPath, info, "Item null or deleted after construction" );
-			failed++; return null;
-		}
-
-		CharRestoreLogger.LogItemFail( logPath, info,
-			"Full deserialize unavailable — restored base Item fields only (stats/spells may differ)." );
-
-		if ( info.FullProps.HasValue )
-			ApplyBackupProperties( newItem, info.FullProps.Value, logPath, info );
-		else
-			ApplyBasicFields( newItem, info.Hue, info.Amount, info.Name, logPath, info );
-
-		return newItem;
-	}
-
-	/// <summary>
-	/// Applies all base-class properties from a <see cref="BackupSaveAnalyzer.ParsedItemProps"/>
-	/// to <paramref name="item"/>.  Each numeric field is clamped to a game-validated maximum;
-	/// enum fields are validated with <c>Enum.IsDefined</c> before assignment; string fields
-	/// are sanitized and length-capped.  Nothing outside these base-class fields is touched.
-	/// </summary>
-	private static void ApplyBackupProperties( Item item,
-		BackupSaveAnalyzer.ParsedItemProps p, string logPath, BackupItemInfo info )
-	{
-		// ── Hue (0–3000) ─────────────────────────────────────────────────
-		if ( p.Hue > 0 )
-		{
-			int h = Clamp( p.Hue, 0, BackupSaveAnalyzer.Cap_Hue );
-			if ( h != p.Hue )
-				CharRestoreLogger.LogItemFail( logPath, info, $"Hue {p.Hue} clamped to {h}" );
-			item.Hue = h;
-		}
-
-		// ── Amount (stackable items only) ────────────────────────────────
-		if ( p.Amount > 1 )
-		{
-			if ( item.Stackable )
-			{
-				int a = Clamp( p.Amount, 1, BackupSaveAnalyzer.Cap_Amount );
-				if ( a != p.Amount )
-					CharRestoreLogger.LogItemFail( logPath, info, $"Amount {p.Amount} clamped to {a}" );
-				item.Amount = a;
-			}
-			// Non-stackable items always have Amount = 1; silently skip
-		}
-
-		// ── Name ────────────────────────────────────────────────────────
-		string name = SanitizeName( p.Name, BackupSaveAnalyzer.Cap_StrName );
-		if ( !string.IsNullOrEmpty( name ) )
-			item.Name = name;
-
-		// ── EnchantMod ──────────────────────────────────────────────────
-		if ( p.EnchantMod != 0 )
-			item.EnchantMod = Clamp( p.EnchantMod, 0, BackupSaveAnalyzer.Cap_EnchantMod );
-
-		// ── Color / text labels (display only, no gameplay effect) ───────
-		item.ColorHue1  = SanitizeName( p.ColorHue1,  BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorText1 = SanitizeName( p.ColorText1, BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorHue2  = SanitizeName( p.ColorHue2,  BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorText2 = SanitizeName( p.ColorText2, BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorHue3  = SanitizeName( p.ColorHue3,  BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorText3 = SanitizeName( p.ColorText3, BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorHue4  = SanitizeName( p.ColorHue4,  BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorText4 = SanitizeName( p.ColorText4, BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorHue5  = SanitizeName( p.ColorHue5,  BackupSaveAnalyzer.Cap_StrColor );
-		item.ColorText5 = SanitizeName( p.ColorText5, BackupSaveAnalyzer.Cap_StrColor );
-
-		// ── WorldItemID (custom graphic) ─────────────────────────────────
-		if ( p.WorldItemID > 0 && p.WorldItemID <= BackupSaveAnalyzer.Cap_ItemID )
-			item.WorldItemID = p.WorldItemID;
-		else if ( p.WorldItemID != 0 )
-			CharRestoreLogger.LogItemFail( logPath, info,
-				$"WorldItemID {p.WorldItemID} out of range; not applied" );
-
-		// ── Boolean flags ────────────────────────────────────────────────
-		item.Technology      = p.Technology;
-		item.VirtualContainer = p.VirtualContainer;
-		item.NotIdentified   = p.NotIdentified;
-		item.NotModAble      = p.NotModAble;
-		item.NeedsBothHands  = p.NeedsBothHands;
-		item.LimitsDelete    = p.LimitsDelete;
-		item.Built           = p.Built;
-
-		// ── NotIDAttempts ────────────────────────────────────────────────
-		item.NotIDAttempts = Clamp( p.NotIDAttempts, 0, BackupSaveAnalyzer.Cap_NotIDAttempts );
-
-		// ── Enum fields ──────────────────────────────────────────────────
-		if ( Enum.IsDefined( typeof( Identity ), p.NotIDSource ) )
-			item.NotIDSource = (Identity)p.NotIDSource;
-		if ( Enum.IsDefined( typeof( IDSkill ), p.NotIDSkill ) )
-			item.NotIDSkill = (IDSkill)p.NotIDSkill;
-		if ( Enum.IsDefined( typeof( Catalogs ), p.Catalog ) )
-			item.Catalog = (Catalogs)p.Catalog;
-		if ( Enum.IsDefined( typeof( CraftResource ), p.Resource ) )
-			item.Resource = (CraftResource)p.Resource;
-		if ( Enum.IsDefined( typeof( CraftResource ), p.SubResource ) )
-			item.SubResource = (CraftResource)p.SubResource;
-		if ( Enum.IsDefined( typeof( ArtifactLevel ), p.ArtifactLevelVal ) )
-			item.ArtifactLevel = (ArtifactLevel)p.ArtifactLevelVal;
-		if ( Enum.IsDefined( typeof( MagicSpell ), p.EnchantedSpell ) )
-			item.Enchanted = (MagicSpell)p.EnchantedSpell;
-
-		// ── CoinPrice ────────────────────────────────────────────────────
-		if ( p.CoinPrice > 0 )
-			item.CoinPrice = Clamp( p.CoinPrice, 0, BackupSaveAnalyzer.Cap_CoinPrice );
-
-		// ── SubName (material name override) ─────────────────────────────
-		item.SubName = SanitizeName( p.SubName, BackupSaveAnalyzer.Cap_StrSubName );
-
-		// ── Info strings ─────────────────────────────────────────────────
-		item.InfoData  = SanitizeName( p.InfoData,  BackupSaveAnalyzer.Cap_StrInfo );
-		item.InfoText1 = SanitizeName( p.InfoText1, BackupSaveAnalyzer.Cap_StrInfo );
-		item.InfoText2 = SanitizeName( p.InfoText2, BackupSaveAnalyzer.Cap_StrInfo );
-		item.InfoText3 = SanitizeName( p.InfoText3, BackupSaveAnalyzer.Cap_StrInfo );
-		item.InfoText4 = SanitizeName( p.InfoText4, BackupSaveAnalyzer.Cap_StrInfo );
-		item.InfoText5 = SanitizeName( p.InfoText5, BackupSaveAnalyzer.Cap_StrInfo );
-
-		// ── Enchantment charges ───────────────────────────────────────────
-		// Set max first so current never exceeds max.
-		if ( p.EnchantUsesMax > 0 )
-			item.EnchantUsesMax = Clamp( p.EnchantUsesMax, 0, BackupSaveAnalyzer.Cap_EnchantUses );
-		if ( p.EnchantUses > 0 )
-			item.EnchantUses = Clamp( p.EnchantUses, 0,
-				Math.Min( item.EnchantUsesMax, BackupSaveAnalyzer.Cap_EnchantUses ) );
-
-		// ── Usage limits ─────────────────────────────────────────────────
-		// Set max first, then current (current ≤ max).
-		if ( p.LimitsMax > 0 )
-		{
-			item.LimitsMax = Clamp( p.LimitsMax, 0, BackupSaveAnalyzer.Cap_Limits );
-			if ( p.Limits > 0 )
-				item.Limits = Clamp( p.Limits, 0, item.LimitsMax );
-		}
-		item.LimitsName = SanitizeName( p.LimitsName, BackupSaveAnalyzer.Cap_StrLimits );
-
-		// ── Custom graphic ────────────────────────────────────────────────
-		if ( p.GraphicID > 0 && p.GraphicID <= BackupSaveAnalyzer.Cap_GraphicID )
-			item.GraphicID = p.GraphicID;
-		if ( p.GraphicHue > 0 )
-			item.GraphicHue = Clamp( p.GraphicHue, 0, BackupSaveAnalyzer.Cap_Hue );
-	}
-
-	/// Fallback when FullProps is null — apply only the three flat fields.
-	private static void ApplyBasicFields( Item item,
-		int hue, int amount, string name, string logPath, BackupItemInfo info )
-	{
-		if ( hue > 0 && hue <= BackupSaveAnalyzer.Cap_Hue )
-			item.Hue = hue;
-		else if ( hue != 0 )
-			CharRestoreLogger.LogItemFail( logPath, info, $"Hue {hue} out of range; not applied" );
-
-		if ( amount > 1 && item.Stackable && amount <= BackupSaveAnalyzer.Cap_Amount )
-			item.Amount = amount;
-
-		string n = SanitizeName( name, BackupSaveAnalyzer.Cap_StrName );
-		if ( !string.IsNullOrEmpty( n ) )
-			item.Name = n;
-	}
-
-	private static int Clamp( int value, int min, int max )
-		=> value < min ? min : value > max ? max : value;
-
-	private static string SanitizeName( string raw, int maxLen )
-	{
-		if ( string.IsNullOrEmpty( raw ) ) return null;
-		var sb = new StringBuilder( Math.Min( raw.Length, maxLen ) );
-		foreach ( char c in raw )
-		{
-			if ( sb.Length >= maxLen ) break;
-			if ( c >= 0x20 && c != 0x7F ) sb.Append( c );
-		}
-		return sb.ToString().Trim();
-	}
-
-	private static string SanitizeName( string raw )
-		=> SanitizeName( raw, BackupSaveAnalyzer.Cap_StrName );
-
-		// ----------------------------------------------------------------
-		// Player targeting helper
-		// ----------------------------------------------------------------
 
 		private class TargetPlayerTarget : Target
 		{

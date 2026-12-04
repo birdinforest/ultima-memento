@@ -44,11 +44,18 @@
   "charrestore.gump.btn.spawn": "生成NPC",
   "charrestore.gump.btn.back": "< 返回",
   "charrestore.gump.msg.no_items_btn": "（未选择物品）",
-  "charrestore.gump.msg.items_hint": "备份中的物品（共 {0} 件）。勾选要归还的物品。",
+  "charrestore.gump.msg.items_hint": "备份物品（{0} 件）。+N 表示更深层的物品。「仍持有」标记现有物品。",
   "charrestore.gump.msg.npc_hint": "配置归还NPC。NPC将在你当前位置生成并等待目标玩家。将有 {0} 件物品放入归还包。",
   "charrestore.gump.msg.npc_lifecycle": "NPC的称号与对话将按所选冒险主题变化。交付完成后或24小时后自动消失。",
   "charrestore.gump.msg.setup_hint": "请填写备份路径、账号名称和角色名称，然后点击「分析备份」。",
   "charrestore.gump.msg.select_first": "未选择物品。请至少勾选一件物品进行归还。",
   "charrestore.gump.msg.not_player": "目标不是玩家。",
-  "charrestore.gump.msg.target_player": "请选择需要归还物品的玩家。"
+  "charrestore.gump.msg.target_player": "请选择需要归还物品的玩家。",
+  "charrestore.gump.lbl.status": "状态",
+  "charrestore.gump.lbl.owned": "仍持有",
+  "charrestore.gump.msg.capacity": "{0} 超出容量（{1}/{2} 件，{3}/{4} 石）。",
+  "charrestore.gump.msg.select_container": "请勾选容器 {0}，才能恢复其内容物。",
+  "charrestore.gump.msg.preflight_failed": "预检未通过，未生成恢复物品或 NPC。{0}",
+  "charrestore.gump.msg.spawned": "已生成 NPC，携带 {0} 件恢复物品。",
+  "charrestore.gump.msg.world_saving": "服务器正在存档，请在存档完成后重试。"
 }

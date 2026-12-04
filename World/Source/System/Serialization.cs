@@ -962,7 +962,8 @@ namespace Server
 
 		public override Map ReadMap()
 		{
-			return Map.Maps[ReadByte()];
+			byte index = ReadByte();
+			return World.CharRestoreDeserializing ? Map.Internal : Map.Maps[index];
 		}
 
 		public override Item ReadItem()
@@ -977,7 +978,8 @@ namespace Server
 
 		public override BaseGuild ReadGuild()
 		{
-			return BaseGuild.Find( ReadInt() );
+			int id = ReadInt();
+			return World.CharRestoreDeserializing ? null : BaseGuild.Find( id );
 		}
 
 		public override T ReadItem<T>()

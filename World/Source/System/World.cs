@@ -282,27 +282,26 @@ namespace Server {
 		}
 
 		private static string m_LoadingType;
-		private static bool m_CharRestoreDeserializing;
+		[ThreadStatic]
+		private static string m_CharRestoreLoadingType;
 
 		public static string LoadingType {
-			get { return m_LoadingType; }
+			get { return m_CharRestoreLoadingType ?? m_LoadingType; }
 		}
 
 		/// <summary>True while Character Item Restore deserializes item blobs from backup saves.</summary>
 		public static bool CharRestoreDeserializing {
-			get { return m_CharRestoreDeserializing; }
+			get { return m_CharRestoreLoadingType != null; }
 		}
 
 		public static void BeginCharRestoreItemLoad( string typeFullName )
 		{
-			m_LoadingType = typeFullName;
-			m_CharRestoreDeserializing = true;
+			m_CharRestoreLoadingType = typeFullName;
 		}
 
 		public static void EndCharRestoreItemLoad()
 		{
-			m_LoadingType = null;
-			m_CharRestoreDeserializing = false;
+			m_CharRestoreLoadingType = null;
 		}
 
 		private static readonly Type[] m_SerialTypeArray = new Type[1] { typeof(Serial) };
@@ -865,6 +864,9 @@ namespace Server {
 		}
 
 		public static Mobile FindMobile( Serial serial ) {
+			if ( CharRestoreDeserializing )
+				return null;
+
 			Mobile mob;
 
 			m_Mobiles.TryGetValue( serial, out mob );
@@ -873,6 +875,9 @@ namespace Server {
 		}
 
 		public static void AddMobile( Mobile m ) {
+			if ( CharRestoreDeserializing )
+				throw new InvalidOperationException( "World registration is disabled during character restore preflight." );
+
 			if ( m_Saving ) {
 				AppendSafetyLog( "add", m );
 				_addQueue.Enqueue( m );
@@ -882,6 +887,9 @@ namespace Server {
 		}
 
 		public static Item FindItem( Serial serial ) {
+			if ( CharRestoreDeserializing )
+				return null;
+
 			Item item;
 
 			m_Items.TryGetValue( serial, out item );
@@ -890,6 +898,9 @@ namespace Server {
 		}
 
 		public static void AddItem( Item item ) {
+			if ( CharRestoreDeserializing )
+				throw new InvalidOperationException( "World registration is disabled during character restore preflight." );
+
 			if ( m_Saving ) {
 				AppendSafetyLog( "add", item );
 				_addQueue.Enqueue( item );

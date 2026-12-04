@@ -44,11 +44,18 @@
   "charrestore.gump.btn.spawn": "Spawn NPC",
   "charrestore.gump.btn.back": "< Back",
   "charrestore.gump.msg.no_items_btn": "(No items selected)",
-  "charrestore.gump.msg.items_hint": "Items from backup ({0} total). Check items to include in the restoration.",
+  "charrestore.gump.msg.items_hint": "Backup items ({0}). +N groups deeper items. Owned marks current items.",
   "charrestore.gump.msg.npc_hint": "Configure the restoration NPC. It will spawn at your current location and await the target player. {0} item(s) will be placed in the restoration bag.",
   "charrestore.gump.msg.npc_lifecycle": "The NPC title and dialogue follow the adventure theme you select. It auto-deletes after 24 hours or immediately upon item delivery.",
   "charrestore.gump.msg.setup_hint": "Enter backup path, account, and character name, then click Analyze.",
   "charrestore.gump.msg.select_first": "No items selected. Check at least one item to restore.",
   "charrestore.gump.msg.not_player": "That is not a player.",
-  "charrestore.gump.msg.target_player": "Target the player to restore items to."
+  "charrestore.gump.msg.target_player": "Target the player to restore items to.",
+  "charrestore.gump.lbl.status": "Status",
+  "charrestore.gump.lbl.owned": "Owned",
+  "charrestore.gump.msg.capacity": "{0} exceeds capacity ({1}/{2} items, {3}/{4} stones).",
+  "charrestore.gump.msg.select_container": "Select {0} to restore its contents.",
+  "charrestore.gump.msg.preflight_failed": "Restore stopped before spawning. {0}",
+  "charrestore.gump.msg.spawned": "NPC spawned with {0} items.",
+  "charrestore.gump.msg.world_saving": "The world is saving. Retry when the save finishes."
 }

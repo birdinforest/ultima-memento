@@ -187,7 +187,7 @@ namespace Server.Mobiles
 			if ( Backpack != null )
 				return;
 
-			Container pack = new Backpack();
+			Container pack = new RestorationBackpack();
 			pack.Movable = false;
 			AddItem( pack );
 		}
@@ -212,7 +212,23 @@ namespace Server.Mobiles
 			if ( m_RestorationBag.Parent == pack )
 				return true;
 
-			return pack.TryDropItem( this, m_RestorationBag, false );
+			// This parcel is issued by the GM tool and has already passed preflight.
+			if ( m_RestorationBag.Parent != null )
+				return false;
+			pack.DropItem( m_RestorationBag );
+			return m_RestorationBag.Parent == pack;
+		}
+
+		// Public save type so the core can reload this specific NPC backpack.
+		public sealed class RestorationBackpack : Backpack
+		{
+			public RestorationBackpack() { MaxItems = 0; }
+			public RestorationBackpack( Serial serial ) : base( serial ) { }
+			public override int DefaultMaxItems => 0;
+			public override int DefaultMaxWeight => 0;
+
+			public override void Serialize( GenericWriter writer ) { base.Serialize( writer ); }
+			public override void Deserialize( GenericReader reader ) { base.Deserialize( reader ); }
 		}
 
 		public override void OnDoubleClick( Mobile from )

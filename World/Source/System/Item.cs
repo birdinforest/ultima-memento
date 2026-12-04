@@ -2741,7 +2741,8 @@ namespace Server
 				if ( items != null )
 				{
 					for ( int i = 0; i < items.Count; ++i )
-						items[i].Map = map;
+						if ( items[i].Parent == this )
+								items[i].Map = map;
 				}
 
 				m_Map = map;
@@ -3323,7 +3324,8 @@ namespace Server
 					if ( items != null )
 					{
 						for ( int i = 0; i < items.Count; ++i )
-							items[i].Map = value;
+							if ( items[i].Parent == this )
+								items[i].Map = value;
 					}
 
 					m_Map = value;
@@ -6370,7 +6372,7 @@ namespace Server
 			{
 				for ( int i = items.Count - 1; i >= 0; --i )
 				{
-					if ( i < items.Count )
+					if ( i < items.Count && items[i].Parent == this )
 						items[i].OnParentDeleted( this );
 				}
 			}
