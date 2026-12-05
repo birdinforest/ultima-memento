@@ -27,7 +27,7 @@ namespace Server
 
 	// Enables commands to be entered into the server console. WARNING: May cause crashes so enable it at your own risk.
 
-		public static bool S_EnableConsole = false;
+		public static bool S_EnableConsole = true;
 
 	// Enables output messages to the console. Messages are from tasks that run and the steps of running the world building command.
 
