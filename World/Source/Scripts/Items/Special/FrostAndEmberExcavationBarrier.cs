@@ -216,6 +216,24 @@ namespace Server.Misc
                 Clients.TryGetValue(player.NetState, out status) && status.ShowMarkers;
         }
 
+        internal static bool HidesDoor(PlayerMobile player, StrongWoodDoor door)
+        {
+            if (door == null || door.Parent != null || !NeedsMapAccess(player, door.Map))
+                return false;
+
+            Point3D post = door.Location;
+            if (door.Open)
+            {
+                Point3D offset = door.Offset;
+                post = new Point3D(post.X - offset.X, post.Y - offset.Y, post.Z - offset.Z);
+            }
+
+            if (door.Map == Map.Sosaria)
+                return FrostAndEmberBritainOverlay.IsHeadquartersDoorPost(post);
+
+            return door.Map == Map.SerpentIsland && FrostAndEmberVillage.IsVillageDoorPost(post);
+        }
+
         private static Zone FindBlockedZone(PlayerMobile player, Map map, Point3D destination)
         {
             if (!NeedsMapAccess(player, map))

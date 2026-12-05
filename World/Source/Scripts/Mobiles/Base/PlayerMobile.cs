@@ -3938,6 +3938,8 @@ namespace Server.Mobiles
 		{
 			if ( item is FrostAndEmberExcavationMarker && !Server.Misc.FrostAndEmberLegacyAccess.ShowsMarker( this, item ) )
 				return false;
+			if ( Server.Misc.FrostAndEmberLegacyAccess.HidesDoor( this, item as StrongWoodDoor ) )
+				return false;
 			if ( (item is FrostAndEmberHeadquartersSign || item is FrostAndEmberCouncilStair ||
 				item is FrostAndEmberFrozenFigure || item is FrostAndEmberMemorialPiece) &&
 				Server.Misc.FrostAndEmberLegacyAccess.Blocks( this, item.Map, item.Location ) )
