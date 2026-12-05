@@ -53,7 +53,12 @@ namespace Server.Misc
                 FrostAndEmberAscension.SendMusic(player);
                 FrostAndEmberAchievements.Sync(player);
             });
-            EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(8), FrostAndEmberBritainOverlay.RetireLegacySpots);
+            EventSink.ServerStarted += () =>
+            {
+                // The rebuild installs lakeside decorations before restoring the FE layout.
+                if (!System.IO.File.Exists("Data/Data.ref"))
+                    Timer.DelayCall(TimeSpan.FromSeconds(8), FrostAndEmberBritainOverlay.PlaceHeadquarters);
+            };
             EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(9), PlaceEncounters);
             EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(13), FrostAndEmberStockade.PlaceEncounter);
             EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(13), FrostAndEmberExcavation.PlaceEncounter);
@@ -100,7 +105,7 @@ namespace Server.Misc
 
             WorldLayoutSetupState.RestoreAfterWorldBuild(() =>
             {
-                FrostAndEmberBritainOverlay.RetireLegacySpots();
+                FrostAndEmberBritainOverlay.PlaceHeadquarters();
                 PlaceEncounters();
                 FrostAndEmberStockade.PlaceEncounter();
                 FrostAndEmberStockade.ConvertCampSpawners();
@@ -154,95 +159,8 @@ namespace Server.Misc
 
         public static string JournalEntry(PlayerMobile player)
         {
-            if (!Enabled)
-                return String.Empty;
-
-            string key;
-            switch (player.Quests.FrostAndEmberStage)
-            {
-                case OrdersDiscovered:
-                    key = "fe.journal.orders";
-                    break;
-                case GuideAccountHeard:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.society" : "fe.journal.crown";
-                    break;
-                case PrisonerAgreed:
-                    key = "fe.journal.prisoner";
-                    break;
-                case MeetingPlaceNoted:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.sallow.hired" : "fe.journal.stockade";
-                    break;
-                case ShipmentDestinationNoted:
-                    key = "fe.journal.shipment";
-                    break;
-                case ForemanDirected:
-                    key = "fe.journal.foreman";
-                    break;
-                case FreightRecordsOffered:
-                    key = "fe.journal.ledger";
-                    break;
-                case FreightEntryCopied:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.ledger.burned" : "fe.journal.ledger.copied";
-                    break;
-                case CouncilAudienceInvited:
-                    key = "fe.journal.council.invited";
-                    break;
-                case CouncilAudienceHeld:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.sallow.paid" : "fe.journal.council.held";
-                    break;
-                case LornmereLeadNoted:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.lornmere.society" : "fe.journal.lornmere.crown";
-                    break;
-                case TravellerMet:
-                    key = "fe.journal.temple";
-                    break;
-                case WorkshopRemainsFound:
-                    key = "fe.journal.temple.found";
-                    break;
-                case VanguardRevealed:
-                    key = "fe.journal.glenn";
-                    break;
-                case FoundingAccountHeard:
-                    key = "fe.journal.founding";
-                    break;
-                case FoundingRecordsExamined:
-                    key = "fe.journal.study";
-                    break;
-                case DirectorRecognised:
-                    key = "fe.journal.jarthis";
-                    break;
-                case MeridianLeadNoted:
-                    key = "fe.journal.meridian.lead";
-                    break;
-                case MeridianFolioCopied:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.sallow.glenn" : "fe.journal.meridian.folio";
-                    break;
-                case CutterIdentified:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.sallow.crate" : "fe.journal.heron";
-                    break;
-                case MeridianSealRead:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.sallow.seal" : "fe.journal.meridian.seal";
-                    break;
-                case SubjectsLedgerRead:
-                    key = "fe.journal.works.ledger";
-                    break;
-                case EddaFound:
-                    key = "fe.journal.works.edda";
-                    break;
-                case JarthisJournalTaken:
-                    key = "fe.journal.works.jarthis";
-                    break;
-                case JarthisDefeated:
-                    key = player.Quests.FrostAndEmberSocietyRoute ? "fe.journal.jarthis.defeated.society" : "fe.journal.jarthis.defeated";
-                    break;
-                case Completed:
-                    key = "fe.journal.completed";
-                    break;
-                default:
-                    return String.Empty;
-            }
-
-            return FormatHtml(StringCatalog.ResolveByKey(player.Account, key)) + "<br><br>";
+            string progress = FrostAndEmberJournal.Progress(player);
+            return progress.Length == 0 ? progress : FormatHtml(progress) + "<br><br>";
         }
 
         internal static string FormatHtml(string text)

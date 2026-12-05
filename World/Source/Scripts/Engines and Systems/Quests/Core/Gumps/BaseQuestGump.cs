@@ -155,15 +155,14 @@ namespace Server.Engines.MLQuests.Gumps
 		/// <summary>Hash-key <see cref="TextDefinition"/> resolution for string literals (cliloc numbers unchanged).</summary>
 		public static TextDefinition ResolveQuestTextDefinition( Gump g, TextDefinition def )
 		{
-			if ( def == null || def.Number > 0 || def.String == null )
-				return def;
-
 			BaseQuestGump bqg = g as BaseQuestGump;
+			return ResolveQuestTextForPlayer(bqg?.QuestViewer, def);
+		}
 
-			if ( bqg == null || bqg.QuestViewer == null || bqg.QuestViewer.Account == null )
+		internal static TextDefinition ResolveQuestTextForPlayer(PlayerMobile pm, TextDefinition def)
+		{
+			if (def == null || def.Number > 0 || def.String == null || pm?.Account == null)
 				return def;
-
-			PlayerMobile pm = bqg.QuestViewer;
 			string s = def.String;
 			string lang = AccountLang.GetLanguageCode( pm.Account );
 			string direct = StringCatalog.TryResolve( lang, s ) ?? s;

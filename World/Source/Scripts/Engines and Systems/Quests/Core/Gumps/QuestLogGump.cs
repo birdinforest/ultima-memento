@@ -27,6 +27,7 @@ namespace Server.Engines.MLQuests.Gumps
 		private const int FooterGap = 58;
 		private const int DefaultFooterButtonY = 425;
 		private const int ScrollStep = 60;
+		private const int BtnJournal = 1;
 		private const int BtnScrollUp = 4;
 		private const int BtnScrollDown = 5;
 		private const int BtnAbandonStandard = 5001;
@@ -103,6 +104,7 @@ namespace Server.Engines.MLQuests.Gumps
 			else
 				m_FooterButtonY = DefaultFooterButtonY;
 
+			RegisterButton(ButtonPosition.Left, ButtonGraphic.Previous, BtnJournal);
 			RegisterButton(ButtonPosition.Right, ButtonGraphic.Okay, 3);
 			SetPageCount(1);
 			BuildPage();
@@ -259,6 +261,9 @@ namespace Server.Engines.MLQuests.Gumps
 		{
 			switch (info.ButtonID)
 			{
+				case BtnJournal:
+					m_Owner.ViewQuestLog();
+					return;
 				case BtnScrollUp:
 					sender.Mobile.SendGump(new QuestLogGump(m_Owner, m_CloseGumps, m_ScrollOffset - ScrollStep));
 					return;

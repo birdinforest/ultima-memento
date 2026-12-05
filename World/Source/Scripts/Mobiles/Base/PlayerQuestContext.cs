@@ -1,3 +1,7 @@
+using System;
+using Server.Engines.QuestJournal;
+using Server.Misc;
+
 namespace Server.Mobiles
 {
 	[PropertyObject]
@@ -38,6 +42,14 @@ namespace Server.Mobiles
 			FrostAndEmberLedgerTitle = reader.ReadBool();
 			FrostAndEmberSocietyPaymentClaimed = reader.ReadBool();
 		}
+			if (version >= 5)
+				_frostAndEmberDiscoveries = (FrostAndEmberDiscovery)reader.ReadInt();
+            if (version >= 6)
+            {
+                FrostAndEmberMedallionClaimed = reader.ReadBool();
+                FrostwardExpiresUtc = reader.ReadDateTime();
+                FrostwardReadyUtc = reader.ReadDateTime();
+            }
 		}
 
 		[CommandProperty(AccessLevel.GameMaster)]
@@ -66,28 +78,80 @@ namespace Server.Mobiles
 
 		internal PlayerMobile FrostAndEmberOwner { get; set; }
 		private int _frostAndEmberStage;
+		private bool _frostAndEmberSocietyRoute, _frostAndEmberSocietyNamedGlenn, _frostAndEmberShardAwarded;
+		private FrostAndEmberDiscovery _frostAndEmberDiscoveries;
 		public int FrostAndEmberStage
 		{
 			get { return _frostAndEmberStage; }
 			set
 			{
+				bool changed = value != _frostAndEmberStage;
 				bool advanced = value > _frostAndEmberStage;
 				_frostAndEmberStage = value;
 				if (advanced && FrostAndEmberOwner != null)
 					Server.Misc.FrostAndEmberAchievements.Sync(FrostAndEmberOwner);
+				if (value == 0)
+					_frostAndEmberDiscoveries = FrostAndEmberDiscovery.None;
+				if (changed)
+					NotifyFrostAndEmberJournal();
 			}
 		}
-		public bool FrostAndEmberSocietyRoute { get; set; }
-		public bool FrostAndEmberSocietyNamedGlenn { get; set; }
-		public bool FrostAndEmberShardAwarded { get; set; }
+		public bool FrostAndEmberSocietyRoute
+		{
+			get { return _frostAndEmberSocietyRoute; }
+			set { SetFrostAndEmberJournalFlag(ref _frostAndEmberSocietyRoute, value); }
+		}
+
+		public bool FrostAndEmberSocietyNamedGlenn
+		{
+			get { return _frostAndEmberSocietyNamedGlenn; }
+			set { SetFrostAndEmberJournalFlag(ref _frostAndEmberSocietyNamedGlenn, value); }
+		}
+
+		public bool FrostAndEmberShardAwarded
+		{
+			get { return _frostAndEmberShardAwarded; }
+			set { SetFrostAndEmberJournalFlag(ref _frostAndEmberShardAwarded, value); }
+		}
+
+		private void SetFrostAndEmberJournalFlag(ref bool field, bool value)
+		{
+			if (field == value)
+				return;
+			field = value;
+			NotifyFrostAndEmberJournal();
+		}
+
+		internal bool HasFrostAndEmberDiscovery(FrostAndEmberDiscovery discovery)
+		{
+			return (_frostAndEmberDiscoveries & discovery) != 0;
+		}
+
+		internal void RecordFrostAndEmberDiscovery(FrostAndEmberDiscovery discovery)
+		{
+			if (HasFrostAndEmberDiscovery(discovery))
+				return;
+			_frostAndEmberDiscoveries |= discovery;
+			NotifyFrostAndEmberJournal();
+		}
+
+		private void NotifyFrostAndEmberJournal()
+		{
+			if (FrostAndEmberOwner != null)
+				QuestJournal.StoryChanged(FrostAndEmberOwner);
+		}
 		public bool FrostAndEmberOathsunderClaimed { get; set; }
 		public bool FrostAndEmberVindicator { get; set; }
 		public bool FrostAndEmberLedgerTitle { get; set; }
 		public bool FrostAndEmberSocietyPaymentClaimed { get; set; }
 
+        public bool FrostAndEmberMedallionClaimed { get; set; }
+        public DateTime FrostwardExpiresUtc { get; set; }
+        public DateTime FrostwardReadyUtc { get; set; }
+
 		public void Serialize(GenericWriter writer)
 		{
-			writer.Write(4);
+			writer.Write(6);
 
 			writer.Write(AssassinQuest);
 			writer.Write(BardsTaleQuest);
@@ -105,6 +169,10 @@ namespace Server.Mobiles
 			writer.Write(FrostAndEmberVindicator);
 			writer.Write(FrostAndEmberLedgerTitle);
 			writer.Write(FrostAndEmberSocietyPaymentClaimed);
+			writer.Write((int)_frostAndEmberDiscoveries);
+            writer.Write(FrostAndEmberMedallionClaimed);
+            writer.Write(FrostwardExpiresUtc);
+            writer.Write(FrostwardReadyUtc);
 		}
 	}
 }

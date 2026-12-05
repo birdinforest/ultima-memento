@@ -824,6 +824,7 @@ def main() -> int:
             "chat3-ui.json",
             "mob-loot-infotext.json",
             "world-player-text.json",
+            "frost-and-ember.json",
             "weather-system.json",
             "apiculture-system.json",
             "avatar-system.json",

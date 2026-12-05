@@ -141,7 +141,10 @@ namespace Server.Items
         public override void OnDoubleClick(Mobile from)
         {
             if (_inscription && from != null && from.Map == Map && from.InRange(Location, 3))
+            {
+                FrostAndEmberJournal.Record(from as PlayerMobile, FrostAndEmberDiscovery.Memorial);
                 from.SendMessage(StringCatalog.ResolveByKey(from.Account, "fe.lornmere.memorial.inscription"));
+            }
         }
         public override void Serialize(GenericWriter writer) { base.Serialize(writer); writer.Write(0); writer.Write(_inscription); }
         public override void Deserialize(GenericReader reader)

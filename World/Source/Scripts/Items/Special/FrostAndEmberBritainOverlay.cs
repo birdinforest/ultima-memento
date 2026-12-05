@@ -1,64 +1,169 @@
 using System;
-using System.IO;
 using System.Linq;
 using Server.Items;
+using Server.Localization;
 using Server.Mobiles;
 
 namespace Server.Misc
 {
-    // FE's Britain headquarters replaces the old music and fishing work sites.
-    // Retire only the exact legacy positions after the FE map patch is enabled.
     public static class FrostAndEmberBritainOverlay
     {
-        private static readonly Point3D Music = new Point3D(3026, 1081, 0);
-        private static readonly Point3D Bard = new Point3D(3025, 1081, 0);
-        private static readonly Point3D FisherSouth = new Point3D(3012, 1100, 0);
-        private static readonly Point3D WaterSouth = new Point3D(3014, 1098, -5);
-        private static readonly Point3D WaterNorth = new Point3D(3033, 1079, -5);
-        private static readonly Point3D FisherNorth = new Point3D(3036, 1079, 0);
-        private static readonly Point3D Pets = new Point3D(3021, 1071, 0);
+        private static readonly Point3D WestPetPost = new Point3D(3021, 1071, 0);
 
-        public static void RetireLegacySpots()
+        public static Point3D HeadquartersPoint(int x, int y, int z)
         {
-            if (!FrostAndEmber.Enabled || String.IsNullOrEmpty(TileMatrixPatch.FrostAndEmberDirectory) ||
-                !File.Exists(Path.Combine(TileMatrixPatch.FrostAndEmberDirectory, "fe-mapdifl1.mul"))) return;
-
-            RemoveWorkingSpot(Music, "music");
-            RemoveWorkingSpot(Bard, "bard");
-            RemoveWorkingSpot(FisherSouth, "fisherman");
-            RemoveWorkingSpot(WaterSouth, "water");
-            RemoveWorkingSpot(WaterNorth, "water");
-            RemoveWorkingSpot(FisherNorth, "fisherman");
-            foreach (var spot in World.Items.Values.OfType<MeetingPets>()
-                .Where(i => !i.Deleted && i.Map == Map.Sosaria && i.Location == Pets && i.Name == "west")
-                .ToList()) spot.Delete();
-
-            RemoveItem<BardHit>(Music);
-            RemoveItem<WaterHit>(WaterSouth);
-            RemoveItem<WaterHit>(WaterNorth);
-            RemoveWorker<TradesmanBard>(Bard);
-            RemoveWorker<TrainingFishing>(FisherSouth);
-            RemoveWorker<TrainingFishing>(FisherNorth);
+            return new Point3D(x - 137, y - 19, z);
         }
 
-        private static void RemoveWorkingSpot(Point3D position, string name)
+        public static bool HeadquartersLoaded
         {
-            foreach (var spot in World.Items.Values.OfType<WorkingSpots>()
-                .Where(i => !i.Deleted && i.Map == Map.Sosaria && i.Location == position && i.Name == name).ToList())
-                spot.Delete();
+            get
+            {
+                if (!FrostAndEmber.Enabled) return false;
+                Point3D office = HeadquartersPoint(3016, 1074, 45);
+                return Map.Sosaria.Tiles.GetStaticTiles(office.X, office.Y)
+                    .Any(t => t.ID == 10629 && t.Z == office.Z);
+            }
         }
 
-        private static void RemoveItem<T>(Point3D position) where T : Item
+        public static void PlaceHeadquarters()
         {
-            foreach (var item in World.Items.Values.OfType<T>()
-                .Where(i => !i.Deleted && i.Map == Map.Sosaria && i.Location == position).ToList()) item.Delete();
+            if (!HeadquartersLoaded) return;
+            WorldLayoutSetupState.EnsureOnce("fe-britain-hq-west-v1",
+                () => World.Items.Values.OfType<FrostAndEmberHeadquartersSign>().Any(s => !s.Deleted),
+                () =>
+                {
+                    Pair(3032, 1079, 1078, 5);
+                    Pair(3012, 1082, 1081, 5);
+                    Pair(3027, 1073, 1072, 45);
+                    Door(3027, 1084, 45, DoorFacing.SouthCW);
+                    new FrostAndEmberHeadquartersSign().MoveToWorld(
+                        HeadquartersPoint(3033, 1077, 5), Map.Sosaria);
+                });
+
+            WorldLayoutSetupState.EnsureOnce("fe-britain-lakeside-restored-v1",
+                () => false, RestoreLakeside);
         }
 
-        private static void RemoveWorker<T>(Point3D position) where T : BaseCreature
+        private static void Pair(int x, int southY, int northY, int z)
         {
-            foreach (var mobile in World.Mobiles.Values.OfType<T>()
-                .Where(m => !m.Deleted && m.Map == Map.Sosaria && m.Location == position &&
-                    m.Home == position && m.RangeHome == 0 && m.ControlMaster == null).ToList()) mobile.Delete();
+            BaseDoor south = Door(x, southY, z, DoorFacing.SouthCW);
+            BaseDoor north = Door(x, northY, z, DoorFacing.NorthCCW);
+            south.Link = north;
+            north.Link = south;
         }
+
+        private static BaseDoor Door(int x, int y, int z, DoorFacing facing)
+        {
+            var door = new StrongWoodDoor(facing) { Locked = false };
+            door.MoveToWorld(HeadquartersPoint(x, y, z), Map.Sosaria);
+            return door;
+        }
+
+        private static void RestoreLakeside()
+        {
+            var music = new Point3D(3026, 1081, 0);
+            var bard = new Point3D(3025, 1081, 0);
+            var southWater = new Point3D(3014, 1098, -5);
+            var northWater = new Point3D(3033, 1079, -5);
+            var southFisher = new Point3D(3012, 1100, 0);
+            var northFisher = new Point3D(3036, 1079, 0);
+
+            RestoreSpot(music, "music");
+            RestoreSpot(bard, "bard");
+            RestoreSpot(southWater, "water");
+            RestoreSpot(northWater, "water");
+            RestoreSpot(southFisher, "fisherman");
+            RestoreSpot(northFisher, "fisherman");
+            RestoreWorker<TradesmanBard>(bard);
+            RestoreWorker<TrainingFishing>(southFisher);
+            RestoreWorker<TrainingFishing>(northFisher);
+            RestoreItem<BardHit>(music, item => item.Weight = -2.0);
+            RestoreItem<WaterHit>(southWater, SetUpWater);
+            RestoreItem<WaterHit>(northWater, SetUpWater);
+
+            var pets = World.Items.Values.OfType<MeetingPets>().FirstOrDefault(i =>
+                At(i, WestPetPost) && i.Name == "west");
+            if (pets == null)
+            {
+                pets = new MeetingPets { Name = "west" };
+                pets.MoveToWorld(WestPetPost, Map.Sosaria);
+            }
+            if (MyServerSettings.Humanoid() &&
+                !World.Mobiles.Values.OfType<Humanoid>().Any(m =>
+                    !m.Deleted && m.Map == Map.Sosaria && m.Location == WestPetPost))
+                Citizens.CreatePets(pets);
+        }
+
+        private static bool At(Item item, Point3D position)
+        {
+            return !item.Deleted && item.Parent == null && item.Map == Map.Sosaria &&
+                item.Location == position;
+        }
+
+        private static void RestoreSpot(Point3D position, string name)
+        {
+            if (!World.Items.Values.OfType<WorkingSpots>().Any(i => At(i, position) && i.Name == name))
+                new WorkingSpots { Name = name }.MoveToWorld(position, Map.Sosaria);
+        }
+
+        private static void RestoreWorker<T>(Point3D position) where T : BaseCreature, new()
+        {
+            if (World.Mobiles.Values.OfType<T>().Any(m => !m.Deleted && m.Map == Map.Sosaria &&
+                (m.Location == position || m.Home == position))) return;
+            var worker = new T { Home = position, RangeHome = 0 };
+            worker.MoveToWorld(position, Map.Sosaria);
+            worker.OnAfterSpawn();
+        }
+
+        private static void RestoreItem<T>(Point3D position, Action<T> setUp) where T : Item, new()
+        {
+            if (World.Items.Values.OfType<T>().Any(i => At(i, position))) return;
+            var item = new T();
+            setUp(item);
+            item.MoveToWorld(position, Map.Sosaria);
+        }
+
+        private static void SetUpWater(WaterHit water)
+        {
+            water.Visible = false;
+            water.Weight = -2.0;
+        }
+    }
+}
+
+namespace Server.Items
+{
+    public class FrostAndEmberHeadquartersSign : Sign
+    {
+        public FrostAndEmberHeadquartersSign() : base(SignType.Library, SignFacing.North) { }
+        public FrostAndEmberHeadquartersSign(Serial serial) : base(serial) { }
+        public override string DefaultName => "Royal Expeditionary Society Headquarters";
+        public override string DisplayNameLocalizationKey => "fe.hq.sign.name";
+
+        public override void GetProperties(ObjectPropertyList list)
+        {
+            list.Add(ResolvePropertyText(DisplayNameLocalizationKey));
+        }
+
+        public override void OnSingleClick(Mobile from)
+        {
+            if (from != null && !Deleted && from.CanSee(this))
+                LabelTo(from, StringCatalog.ResolveByKey(from.Account, DisplayNameLocalizationKey));
+        }
+
+        public override void OnAosSingleClick(Mobile from)
+        {
+            OnSingleClick(from);
+        }
+
+        public override void OnDoubleClick(Mobile from)
+        {
+            if (from != null && from.Map == Map && from.InRange(GetWorldLocation(), 3) && from.CanSee(this))
+                from.SendMessage(StringCatalog.ResolveByKey(from.Account, DisplayNameLocalizationKey));
+        }
+
+        public override void Serialize(GenericWriter writer) { base.Serialize(writer); writer.Write(0); }
+        public override void Deserialize(GenericReader reader) { base.Deserialize(reader); reader.ReadInt(); }
     }
 }

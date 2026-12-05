@@ -93,6 +93,8 @@ namespace Server.Misc
             var seal = new FrostAndEmberMeridianSeal { Owner = player };
             if (player.Backpack == null || !player.Backpack.TryDropItem(player, seal, false))
                 seal.MoveToWorld(player.Location, player.Map);
+            if (player.Quests.FrostAndEmberStage == FrostAndEmber.CutterIdentified && !player.Quests.FrostAndEmberSocietyRoute)
+                player.Quests.RecordFrostAndEmberDiscovery(FrostAndEmberDiscovery.SealAwarded);
             player.SendMessage(0x53D, StringCatalog.ResolveByKey(player.Account, "fe.coast.seal.received"));
             player.SendSound(0x2E6);
         }

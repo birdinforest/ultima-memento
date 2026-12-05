@@ -40,3 +40,27 @@ System.Net.Sockets.SocketException (0x80004005): The socket is not connected
   at Server.Network.NetState.Dispose (System.Boolean flush) [0x0002c] in <fed6a33b4baf4666862a8dc1721c6961>:0 
 
 
+# 22/11/2026 10:05:53 PM
+System.Net.Sockets.SocketException (0x80004005): The socket is not connected
+  at System.Net.Sockets.Socket.Shutdown (System.Net.Sockets.SocketShutdown how) [0x00018] in <3d05db74c0154ea0ba79ffba6c4417f9>:0 
+  at Server.Network.NetState.Dispose (System.Boolean flush) [0x00057] in <4c37f0dbc731478d85e78973ccb618f6>:0 
+
+
+# 25/11/2026 11:15:53 PM
+System.Net.Sockets.SocketException (0x80004005): The socket is not connected
+  at System.Net.Sockets.Socket.Shutdown (System.Net.Sockets.SocketShutdown how) [0x00018] in <3d05db74c0154ea0ba79ffba6c4417f9>:0 
+  at Server.Network.NetState.Dispose (System.Boolean flush) [0x00057] in <4c37f0dbc731478d85e78973ccb618f6>:0 
+
+
+# 28/11/2026 8:04:36 AM
+System.Net.Sockets.SocketException (0x80004005): The socket is not connected
+  at System.Net.Sockets.Socket.Shutdown (System.Net.Sockets.SocketShutdown how) [0x00018] in <3d05db74c0154ea0ba79ffba6c4417f9>:0 
+  at Server.Network.NetState.Dispose (System.Boolean flush) [0x00057] in <4c37f0dbc731478d85e78973ccb618f6>:0 
+
+
+# 29/11/2026 9:57:04 PM
+System.Net.Sockets.SocketException (0x80004005): The socket is not connected
+  at System.Net.Sockets.Socket.Shutdown (System.Net.Sockets.SocketShutdown how) [0x00018] in <3d05db74c0154ea0ba79ffba6c4417f9>:0 
+  at Server.Network.NetState.Dispose (System.Boolean flush) [0x00057] in <137d309a9fe844d0b0b516794e5d4f02>:0 
+
+

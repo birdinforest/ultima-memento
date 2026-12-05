@@ -1078,8 +1078,7 @@ namespace Server.Engines.Help
 				}
 				case PageActionType.Show_Quests:
 				{
-					from.SendGump( new Server.Engines.Help.HelpGump( from, (int)PageActionType.Show_Quests ) );
-					from.SendGump(new QuestLogGump((PlayerMobile)from));
+					((PlayerMobile)from).ViewQuestLog();
 					break;
 				}
 				case PageActionType.Show_QuickBar:
@@ -1697,6 +1696,12 @@ namespace Server.Engines.Help
 
 			sQuests = sQuests + OtherQuests( from ) + Server.Misc.FrostAndEmber.JournalEntry( pm );
 
+			return "Quests For " + from.Name + "<br><br>" + sQuests + Discoveries(from);
+        }
+
+		internal static string Discoveries(Mobile from)
+		{
+			string sQuests = String.Empty;
 			if ( PlayerSettings.GetBardsTaleQuest( from, "BardsTaleMadGodName" ) ){ sQuests = sQuests + "-Learned about the Mad God Tarjan.<br><br>"; }
 			if ( PlayerSettings.GetBardsTaleQuest( from, "BardsTaleCatacombKey" ) ){ sQuests = sQuests + "-The priest from the Mad God Temple gave me the key to the Catacombs.<br><br>"; }
 			if ( PlayerSettings.GetBardsTaleQuest( from, "BardsTaleSpectreEye" ) ){ sQuests = sQuests + "-Found a mysterious eye from the Catacombs.<br><br>"; }
@@ -1729,8 +1734,8 @@ namespace Server.Engines.Help
 			if ( PlayerSettings.GetDiscovered( from, Land.Kuldar ) ){ sQuests = sQuests + "-Discovered the Bottle World of Kuldar.<br><br>"; }
 			if ( PlayerSettings.GetDiscovered( from, Land.Underworld ) ){ sQuests = sQuests + "-Discovered the Underworld.<br><br>"; }
 
-			return "Quests For " + from.Name + "<br><br>" + sQuests;
-        }
+			return sQuests;
+		}
 
 		public static string OtherQuests( Mobile from )
         {

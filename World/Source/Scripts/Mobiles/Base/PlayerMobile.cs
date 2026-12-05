@@ -1909,7 +1909,8 @@ namespace Server.Mobiles
 			CloseGump( typeof( Server.Engines.MLQuests.Gumps.QuestLogGump ) );
 			CloseGump( typeof( Server.Engines.MLQuests.Gumps.QuestOfferGump ) );
 
-			SendGump(new Server.Engines.MLQuests.Gumps.QuestLogGump( this ));
+			CloseGump(typeof(Server.Gumps.QuestsGump));
+			SendGump(new Server.Gumps.QuestsGump(this));
 		}
 
 		#endregion

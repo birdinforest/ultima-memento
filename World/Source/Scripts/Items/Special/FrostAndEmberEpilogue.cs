@@ -53,6 +53,7 @@ namespace Server.Misc
             if (!BritishApplies(actor, player) || !FrostAndEmberStageThree.CanTalk(actor, player)) return false;
             FrostAndEmberAscension.RecoverLostShard(player);
             RecoverUnclaimedOathsunder(player);
+            FrostAndEmberMedallion.TryAward(player);
             if (player.Quests.FrostAndEmberStage == FrostAndEmber.JarthisDefeated)
                 RecoverJournal(player);
             player.CloseGump(typeof(FrostAndEmberEpilogueGump));
@@ -71,6 +72,7 @@ namespace Server.Misc
                 if (player.Quests.FrostAndEmberStage == FrostAndEmber.JarthisDefeated) RecoverJournal(player);
             }
             player.CloseGump(typeof(FrostAndEmberEpilogueGump));
+            FrostAndEmberMedallion.TryAward(player);
             player.SendGump(new FrostAndEmberEpilogueGump(fence, player));
             return true;
         }
@@ -176,6 +178,7 @@ namespace Server.Misc
                 }
             }
             else player.Quests.FrostAndEmberVindicator = true;
+            FrostAndEmberMedallion.TryAward(player);
             FrostAndEmberAchievements.Sync(player);
             player.RefreshSkillCap();
             if (firstCompletion)
@@ -197,6 +200,8 @@ namespace Server.Misc
 
 namespace Server.Items
 {
+    using Server.Misc;
+
     public class FrostAndEmberSallowNote : Item
     {
         public Mobile Owner { get; set; }
@@ -212,6 +217,8 @@ namespace Server.Items
         {
             var player = from as PlayerMobile;
             if (player == null || Owner != player || player.Backpack == null || !IsChildOf(player.Backpack)) return;
+            if (player.Quests.FrostAndEmberSocietyRoute)
+                FrostAndEmberJournal.Record(player, FrostAndEmberDiscovery.SallowNote);
             player.SendGump(new FrostAndEmberDialogueGump(player, "fe.epilogue.society.note.name", "fe.epilogue.society.note.body"));
         }
         public override void Serialize(GenericWriter writer) { base.Serialize(writer); writer.Write(0); writer.Write(Owner); }
@@ -232,6 +239,16 @@ namespace Server.Items
         {
             var player = from as PlayerMobile;
             if (player == null || player.Map != Map || !player.InRange(GetWorldLocation(), 3) || !player.InLOS(this)) return;
+            FrostAndEmberDiscovery discovery;
+            switch (Key)
+            {
+                case "lynel": discovery = FrostAndEmberDiscovery.Lynel; break;
+                case "nellie": discovery = FrostAndEmberDiscovery.Nellie; break;
+                case "takilis": discovery = FrostAndEmberDiscovery.Takilis; break;
+                case "ciaphas": discovery = FrostAndEmberDiscovery.Ciaphas; break;
+                default: discovery = FrostAndEmberDiscovery.None; break;
+            }
+            FrostAndEmberJournal.Record(player, discovery);
             player.SendGump(new FrostAndEmberDialogueGump(player, "fe.fallen.name", "fe.fallen." + Key));
         }
         public override void Serialize(GenericWriter writer) { base.Serialize(writer); writer.Write(0); writer.Write(Key); }
