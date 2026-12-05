@@ -51,7 +51,7 @@ namespace Server.Misc
         {
             if (mobile == null || mobile.Deleted) return false;
             var player = mobile as PlayerMobile;
-            if (FrostAndEmberExcavationBarrier.IsLegacy(player)) return false;
+            if (FrostAndEmberLegacyAccess.NeedsMapAccess(player, Map.Sosaria)) return false;
             if (mobile.AccessLevel >= AccessLevel.GameMaster) return true;
             return player == null || (player.Quests != null &&
                 player.Quests.FrostAndEmberStage >= FrostAndEmber.ForemanDirected);
@@ -59,8 +59,8 @@ namespace Server.Misc
 
         public static void Deny(Mobile mobile)
         {
-            if (FrostAndEmberExcavationBarrier.IsLegacy(mobile as PlayerMobile))
-                FrostAndEmberExcavationBarrier.SendUpdateMessage(mobile);
+            if (FrostAndEmberLegacyAccess.NeedsMapAccess(mobile as PlayerMobile, Map.Sosaria))
+                FrostAndEmberLegacyAccess.SendExcavationUpdate(mobile);
             else if (mobile != null)
                 mobile.SendMessage(StringCatalog.ResolveByKey(mobile.Account, "fe.excavation.entry.denied"));
         }

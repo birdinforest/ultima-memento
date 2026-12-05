@@ -54,9 +54,9 @@ namespace Server.Mobiles
 				return;
 
 			ushort subcommand = reader.ReadUInt16();
-			if ( subcommand == Server.Misc.FrostAndEmberExcavationBarrier.ClientSubcommand )
+			if ( subcommand == Server.Misc.FrostAndEmberLegacyAccess.ClientSubcommand )
 			{
-				Server.Misc.FrostAndEmberExcavationBarrier.ReceiveCapability( state, reader );
+				Server.Misc.FrostAndEmberLegacyAccess.ReceiveCapability( state, reader );
 				return;
 			}
 

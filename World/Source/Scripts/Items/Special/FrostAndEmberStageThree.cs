@@ -71,6 +71,7 @@ namespace Server.Misc
             return actor != null && !actor.Deleted && actor.Alive && player != null &&
                 !player.Deleted && player.Alive && actor.Map == player.Map &&
                 player.InRange(actor, 3) && Math.Abs(player.Z - actor.Z) <= 12 &&
+                !FrostAndEmberLegacyAccess.Blocks(player, actor.Map, actor.Location) &&
                 player.CanSee(actor) && player.InLOS(actor);
         }
 
