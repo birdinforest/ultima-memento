@@ -50,7 +50,17 @@ namespace Server.Mobiles
 
 		private static void Receive( NetState state, PacketReader reader )
 		{
-			if ( reader.Size < 8 || reader.ReadUInt16() != Subcommand )
+			if ( reader.Size < 5 )
+				return;
+
+			ushort subcommand = reader.ReadUInt16();
+			if ( subcommand == Server.Misc.FrostAndEmberExcavationBarrier.ClientSubcommand )
+			{
+				Server.Misc.FrostAndEmberExcavationBarrier.ReceiveCapability( state, reader );
+				return;
+			}
+
+			if ( reader.Size < 8 || subcommand != Subcommand )
 				return;
 
 			ushort version = reader.ReadUInt16();

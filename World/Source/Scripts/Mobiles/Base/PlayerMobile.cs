@@ -1553,6 +1553,18 @@ namespace Server.Mobiles
 
 		public override bool CheckMovement( Direction d, out int newZ )
 		{
+			if ( Server.Misc.FrostAndEmberExcavationBarrier.IsLegacy( this ) && Map == Map.Sosaria )
+			{
+				int nextX = X, nextY = Y;
+				Movement.Movement.Offset( d, ref nextX, ref nextY );
+				if ( Server.Misc.FrostAndEmberExcavationBarrier.Blocks( this, Map, new Point3D( nextX, nextY, Z ) ) )
+				{
+					newZ = Z;
+					Server.Misc.FrostAndEmberExcavationBarrier.SendUpdateMessage( this );
+					return false;
+				}
+			}
+
 			DesignContext context = DesignContext;
 
 			if ( context == null )
@@ -1650,6 +1662,12 @@ namespace Server.Mobiles
 
 		public override void MoveToWorld( Point3D loc, Map map )
 		{
+			if ( Server.Misc.FrostAndEmberExcavationBarrier.Blocks( this, map, loc ) )
+			{
+				Server.Misc.FrostAndEmberExcavationBarrier.SendUpdateMessage( this );
+				return;
+			}
+
 			var land = Lands.GetLand(this);
 
 			base.MoveToWorld( loc, map );
@@ -1669,6 +1687,12 @@ namespace Server.Mobiles
 
 		public override void SetLocation( Point3D loc, bool isTeleport )
 		{
+			if ( Server.Misc.FrostAndEmberExcavationBarrier.Blocks( this, Map, loc ) )
+			{
+				Server.Misc.FrostAndEmberExcavationBarrier.SendUpdateMessage( this );
+				return;
+			}
+
 			FlyingDragon flyingDragon = Mount as FlyingDragon;
 			if ( flyingDragon != null && loc != Location && !flyingDragon.ApplyingFlightStep )
 				flyingDragon.EndFlight( false );
@@ -3916,6 +3940,9 @@ namespace Server.Mobiles
 
 		public override bool CanSee( Item item )
 		{
+			if ( item is FrostAndEmberExcavationMarker && !Server.Misc.FrostAndEmberExcavationBarrier.ShowsMarkers( this ) )
+				return false;
+
 			if ( DesignContext != null && DesignContext.Foundation.IsHiddenToCustomizer( item ) )
 				return false;
 
