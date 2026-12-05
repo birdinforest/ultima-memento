@@ -25,11 +25,11 @@ namespace Server.Misc
                 new Rectangle2D(966, 2649, 4, 4), JarthisCave.ExcavationArea),
             // Exact envelope of the relocated headquarters, clear of the east and south corridors.
             new Zone(1, "fe.hq.legacy.sign", UpdateKey,
-                new Point3D(2902, 1058, 0), new Point3D(2900, 1057, 0), 2899, 1057, 1062,
+                new Point3D(2902, 1058, 0), new Point2D(2899, 1057),
                 new Rectangle2D(2871, 1048, 29, 27), new Rectangle2D(2871, 1075, 25, 4)),
             // Match the village contour without enclosing the original beach to the south or east.
             new Zone(3, "fe.lornmere.legacy.sign", UpdateKey,
-                new Point3D(1239, 1173, 0), new Point3D(1238, 1172, 0), 1237, 1169, 1174,
+                new Point3D(1239, 1173, 0), new Point2D(1237, 1171),
                 new Rectangle2D(1214, 1133, 14, 6),
                 new Rectangle2D(1182, 1139, 45, 16),
                 new Rectangle2D(1192, 1155, 37, 4),
@@ -43,6 +43,8 @@ namespace Server.Misc
             new ConditionalWeakTable<NetState, ClientStatus>();
         private static readonly List<FrostAndEmberExcavationMarker> Markers =
             new List<FrostAndEmberExcavationMarker>();
+        private static readonly Dictionary<Tuple<Map, Point3D>, Zone> NoticeZones =
+            new Dictionary<Tuple<Map, Point3D>, Zone>();
         private static ushort ActiveMaps;
 
         private sealed class ClientStatus
@@ -62,6 +64,7 @@ namespace Server.Misc
             public readonly int FenceFirstY;
             public readonly int FenceLastY;
             public readonly Rectangle2D[] Areas;
+            public readonly Point2D? FirstContourNotice;
 
             public Zone(int mapIndex, string signKey, string denialKey, Point3D outside, Point3D signLocation,
                 int fenceX, int fenceFirstY, int fenceLastY, params Rectangle2D[] areas)
@@ -77,6 +80,12 @@ namespace Server.Misc
                 Areas = areas;
             }
 
+            public Zone(int mapIndex, string signKey, string denialKey, Point3D outside, Point2D firstContourNotice,
+                params Rectangle2D[] areas) : this(mapIndex, signKey, denialKey, outside, Point3D.Zero, 0, 0, 0, areas)
+            {
+                FirstContourNotice = firstContourNotice;
+            }
+
             public Map Map => Server.Map.Maps[MapIndex];
 
             public bool Contains(Point3D location)
@@ -88,17 +97,21 @@ namespace Server.Misc
                 return false;
             }
 
-            public bool AcceptsMarker(FrostAndEmberExcavationMarker marker)
+            public IEnumerable<FrostAndEmberLegacyFenceLayout.Marker> BuildMarkers()
             {
-                if (marker.Parent != null || marker.Map != Map)
-                    return false;
+                if (FirstContourNotice.HasValue)
+                {
+                    // A separate reader on the game engine's original MUL leaves the live FE tile matrix untouched.
+                    foreach (var marker in FrostAndEmberLegacyFenceLayout.Build(Areas, FirstContourNotice.Value,
+                        Map.Tiles.MapStream.Name, Map.Tiles.IndexStream.Name, Map.Tiles.DataStream.Name, Map.Width, Map.Height))
+                        yield return marker;
+                    yield break;
+                }
 
-                if (marker.ItemID == FenceGraphic)
-                    return marker.X == FenceX && marker.Y >= FenceFirstY &&
-                        marker.Y <= FenceLastY && marker.Z == 0;
-
-                return marker.Location == SignLocation &&
-                    (marker.ItemID == SignPostGraphic || marker.ItemID == FrostAndEmberExcavationMarker.SignGraphic);
+                for (int y = FenceFirstY; y <= FenceLastY; ++y)
+                    yield return new FrostAndEmberLegacyFenceLayout.Marker(FenceGraphic, new Point3D(FenceX, y, 0));
+                yield return new FrostAndEmberLegacyFenceLayout.Marker(SignPostGraphic, SignLocation);
+                yield return new FrostAndEmberLegacyFenceLayout.Marker(FrostAndEmberLegacyFenceLayout.NoticeY, SignLocation);
             }
         }
 
@@ -138,35 +151,35 @@ namespace Server.Misc
                     ActiveMaps |= SerpentIslandCapability;
             }
 
-            foreach (var marker in World.Items.Values.OfType<FrostAndEmberExcavationMarker>().ToArray())
-            {
-                if (ActiveCapability(marker.Map) != 0 && Zones.Any(zone => zone.AcceptsMarker(marker)))
-                    Markers.Add(marker);
-                else
-                    marker.Delete();
-            }
-
+            var pending = new HashSet<Tuple<Map, Point3D, int>>();
             foreach (Zone zone in Zones)
             {
                 if (ActiveCapability(zone.Map) == 0)
                     continue;
 
-                for (int y = zone.FenceFirstY; y <= zone.FenceLastY; ++y)
-                    PlaceMarker(zone.Map, FenceGraphic, new Point3D(zone.FenceX, y, 0));
-                PlaceMarker(zone.Map, SignPostGraphic, zone.SignLocation);
-                PlaceMarker(zone.Map, FrostAndEmberExcavationMarker.SignGraphic, zone.SignLocation);
+                foreach (var marker in zone.BuildMarkers())
+                {
+                    pending.Add(Tuple.Create(zone.Map, marker.Location, marker.Graphic));
+                    if (FrostAndEmberLegacyFenceLayout.IsNotice(marker.Graphic))
+                        NoticeZones.Add(Tuple.Create(zone.Map, marker.Location), zone);
+                }
             }
-        }
 
-        private static void PlaceMarker(Map map, int graphic, Point3D location)
-        {
-            if (Markers.Any(marker => !marker.Deleted && marker.Map == map &&
-                marker.Location == location && marker.ItemID == graphic))
-                return;
+            foreach (var marker in World.Items.Values.OfType<FrostAndEmberExcavationMarker>().ToArray())
+            {
+                if (!marker.Deleted && marker.Parent == null &&
+                    pending.Remove(Tuple.Create(marker.Map, marker.Location, marker.ItemID)))
+                    Markers.Add(marker);
+                else
+                    marker.Delete();
+            }
 
-            var item = new FrostAndEmberExcavationMarker(graphic);
-            item.MoveToWorld(location, map);
-            Markers.Add(item);
+            foreach (var entry in pending)
+            {
+                var item = new FrostAndEmberExcavationMarker(entry.Item3);
+                item.MoveToWorld(entry.Item2, entry.Item1);
+                Markers.Add(item);
+            }
         }
 
         internal static void ReceiveCapability(NetState state, PacketReader reader)
@@ -263,21 +276,15 @@ namespace Server.Misc
 
         internal static string SignKey(Item marker)
         {
-            foreach (Zone zone in Zones)
-                if (zone.Map == marker.Map && zone.SignLocation == marker.Location)
-                    return zone.SignKey;
-
-            return null;
+            Zone zone;
+            return NoticeZones.TryGetValue(Tuple.Create(marker.Map, marker.Location), out zone) ? zone.SignKey : null;
         }
 
         internal static void SendSignUpdate(Mobile mobile, Item marker)
         {
-            foreach (Zone zone in Zones)
-                if (zone.Map == marker.Map && zone.SignLocation == marker.Location)
-                {
-                    SendUpdateMessage(mobile, zone.DenialKey);
-                    return;
-                }
+            Zone zone;
+            if (NoticeZones.TryGetValue(Tuple.Create(marker.Map, marker.Location), out zone))
+                SendUpdateMessage(mobile, zone.DenialKey);
         }
 
         internal static void SendExcavationUpdate(Mobile mobile)
@@ -335,8 +342,7 @@ namespace Server.Items
 {
     public sealed class FrostAndEmberExcavationMarker : Item
     {
-        internal const int SignGraphic = 0x0BD0;
-        private bool IsSign => ItemID == SignGraphic;
+        private bool IsSign => Server.Misc.FrostAndEmberLegacyFenceLayout.IsNotice(ItemID);
         public override string DisplayNameLocalizationKey => IsSign ? Server.Misc.FrostAndEmberLegacyAccess.SignKey(this) : null;
 
         // Fence art is decorative; the map access gate enforces movement by client capability.
@@ -351,8 +357,9 @@ namespace Server.Items
 
         public override void GetProperties(ObjectPropertyList list)
         {
-            if (IsSign)
-                list.Add(ResolvePropertyText(DisplayNameLocalizationKey));
+            string signKey = DisplayNameLocalizationKey;
+            if (signKey != null)
+                list.Add(ResolvePropertyText(signKey));
             else
                 base.GetProperties(list);
         }
