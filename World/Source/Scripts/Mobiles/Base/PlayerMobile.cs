@@ -1553,6 +1553,17 @@ namespace Server.Mobiles
 
 		public override bool CheckMovement( Direction d, out int newZ )
 		{
+			if ( Server.Misc.FrostAndEmberLegacyAccess.NeedsMapAccess( this, Map ) )
+			{
+				int nextX = X, nextY = Y;
+				Movement.Movement.Offset( d, ref nextX, ref nextY );
+				if ( !Server.Misc.FrostAndEmberLegacyAccess.CheckEntry( this, Map, new Point3D( nextX, nextY, Z ) ) )
+				{
+					newZ = Z;
+					return false;
+				}
+			}
+
 			DesignContext context = DesignContext;
 
 			if ( context == null )
@@ -1650,6 +1661,9 @@ namespace Server.Mobiles
 
 		public override void MoveToWorld( Point3D loc, Map map )
 		{
+			if ( !Server.Misc.FrostAndEmberLegacyAccess.CheckEntry( this, map, loc ) )
+				return;
+
 			var land = Lands.GetLand(this);
 
 			base.MoveToWorld( loc, map );
@@ -1669,6 +1683,9 @@ namespace Server.Mobiles
 
 		public override void SetLocation( Point3D loc, bool isTeleport )
 		{
+			if ( !Server.Misc.FrostAndEmberLegacyAccess.CheckEntry( this, Map, loc ) )
+				return;
+
 			FlyingDragon flyingDragon = Mount as FlyingDragon;
 			if ( flyingDragon != null && loc != Location && !flyingDragon.ApplyingFlightStep )
 				flyingDragon.EndFlight( false );
@@ -3901,6 +3918,9 @@ namespace Server.Mobiles
 		{
 			if ( Server.Misc.FrostAndEmberCouncil.HiddenFrom( this, m ) )
 				return false;
+			if ( (m is FrostAndEmberElira || m is FrostAndEmberTraveller) &&
+				Server.Misc.FrostAndEmberLegacyAccess.Blocks( this, m.Map, m.Location ) )
+				return false;
 
 			if ( m is CharacterStatue )
 				((CharacterStatue) m).OnRequestedAnimation( this );
@@ -3916,6 +3936,15 @@ namespace Server.Mobiles
 
 		public override bool CanSee( Item item )
 		{
+			if ( item is FrostAndEmberExcavationMarker && !Server.Misc.FrostAndEmberLegacyAccess.ShowsMarker( this, item ) )
+				return false;
+			if ( Server.Misc.FrostAndEmberLegacyAccess.HidesDoor( this, item as StrongWoodDoor ) )
+				return false;
+			if ( (item is FrostAndEmberHeadquartersSign || item is FrostAndEmberCouncilStair ||
+				item is FrostAndEmberFrozenFigure || item is FrostAndEmberMemorialPiece) &&
+				Server.Misc.FrostAndEmberLegacyAccess.Blocks( this, item.Map, item.Location ) )
+				return false;
+
 			if ( DesignContext != null && DesignContext.Foundation.IsHiddenToCustomizer( item ) )
 				return false;
 

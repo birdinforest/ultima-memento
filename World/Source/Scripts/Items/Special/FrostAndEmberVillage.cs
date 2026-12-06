@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml;
@@ -10,15 +11,46 @@ namespace Server.Misc
     public static class FrostAndEmberVillage
     {
         public const int LayoutVersion = 6;
-        public static void PlaceVillage()
+        private const string DoorXPath = "/lornmere/building/door";
+        private static readonly HashSet<Point3D> DoorPosts = new HashSet<Point3D>();
+        private static XmlDocument Blueprint;
+
+        public static void Initialize()
         {
-            if (!FrostAndEmber.Enabled || String.IsNullOrEmpty(TileMatrixPatch.FrostAndEmberDirectory) ||
-                !File.Exists(Path.Combine(TileMatrixPatch.FrostAndEmberDirectory, "fe-mapdifl3.mul"))) return;
-            string blueprint = Path.Combine(Core.BaseDirectory, "Data/Lornmere/layout.xml");
+            // Existing saved doors also need their visibility rule before clients enter the world.
+            EventSink.ServerStarted += LoadBlueprint;
+        }
+
+        private static void LoadBlueprint()
+        {
+            string directory = TileMatrixPatch.FrostAndEmberDirectory;
+            if (Blueprint != null || !FrostAndEmber.Enabled || String.IsNullOrEmpty(directory) ||
+                !File.Exists(Path.Combine(directory, "fe-mapdifl3.mul")))
+                return;
+
+            string path = Path.Combine(Core.BaseDirectory, "Data/Lornmere/layout.xml");
             var doc = new XmlDocument();
-            doc.Load(blueprint);
+            doc.Load(path);
             if (doc.DocumentElement == null || doc.DocumentElement.GetAttribute("version") != LayoutVersion.ToString())
                 throw new InvalidDataException("Lornmere layout version does not match FE scripts");
+
+            foreach (XmlElement node in doc.SelectNodes(DoorXPath))
+                DoorPosts.Add(DoorPost(node));
+            Blueprint = doc;
+        }
+
+        internal static bool IsVillageDoorPost(Point3D post)
+        {
+            return DoorPosts.Contains(post);
+        }
+
+        public static void PlaceVillage()
+        {
+            LoadBlueprint();
+            XmlDocument doc = Blueprint;
+            if (doc == null)
+                return;
+
             WorldLayoutSetupState.EnsureOnce("fe-lornmere-village-layout-v6",
                 () => World.Items.Values.OfType<FrostAndEmberFrozenFigure>().Count(i => !i.Deleted) ==
                     doc.SelectNodes("/lornmere/figure").Count,
@@ -26,17 +58,24 @@ namespace Server.Misc
         }
         private static int Number(XmlElement node, string attribute)
         { return Int32.Parse(node.GetAttribute(attribute)); }
+
+        private static Point3D DoorPost(XmlElement node)
+        {
+            return new Point3D(Number(node, "x"), Number(node, "y"), Number(node, "z"));
+        }
+
         private static void PlaceBlueprint(XmlDocument doc)
         {
             BaseDoor previous = null;
-            foreach (XmlElement node in doc.SelectNodes("/lornmere/building/door"))
+            foreach (XmlElement node in doc.SelectNodes(DoorXPath))
             {
-                int x = Number(node, "x"), y = Number(node, "y"), z = Number(node, "z");
-                var door = new StrongWoodDoor((DoorFacing)Number(node, "facing")) { Locked = false };
+                Point3D post = DoorPost(node);
+                int facing = Number(node, "facing");
+                var door = new StrongWoodDoor((DoorFacing)facing) { Locked = false };
                 door.Movable = false;
-                door.MoveToWorld(new Point3D(x, y, z), Map.SerpentIsland);
-                if (Number(node, "facing") == 1 && previous != null &&
-                    previous.X == x - 1 && previous.Y == y && previous.Z == z)
+                door.MoveToWorld(post, Map.SerpentIsland);
+                if (facing == 1 && previous != null &&
+                    previous.X == post.X - 1 && previous.Y == post.Y && previous.Z == post.Z)
                 { previous.Link = door; door.Link = previous; }
                 previous = door;
             }

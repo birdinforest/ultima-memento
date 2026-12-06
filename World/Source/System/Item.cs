@@ -7457,7 +7457,7 @@ namespace Server
 			return false;
 		}
 
-		public ItemData ItemData
+		public virtual ItemData ItemData
 		{
 			get
 			{

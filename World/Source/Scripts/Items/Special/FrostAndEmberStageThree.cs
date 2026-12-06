@@ -71,6 +71,7 @@ namespace Server.Misc
             return actor != null && !actor.Deleted && actor.Alive && player != null &&
                 !player.Deleted && player.Alive && actor.Map == player.Map &&
                 player.InRange(actor, 3) && Math.Abs(player.Z - actor.Z) <= 12 &&
+                !FrostAndEmberLegacyAccess.Blocks(player, actor.Map, actor.Location) &&
                 player.CanSee(actor) && player.InLOS(actor);
         }
 
@@ -222,23 +223,34 @@ namespace Server.Items
         public override bool Decays { get { return false; } }
         public override void OnDoubleClick(Mobile from)
         {
-            if (from != null && from.Map == Map && from.InRange(GetWorldLocation(), 1))
+            if (from != null && from.Map == Map && from.InRange(GetWorldLocation(), 1) &&
+                FrostAndEmberLegacyAccess.CheckEntry(from as PlayerMobile, Map.Sosaria, FrostAndEmberStageThree.CellarArrival))
                 OnMoveOver(from);
         }
         public override bool OnMoveOver(Mobile from)
         {
             var player = from as PlayerMobile;
-            if (player != null && player.Quests != null && player.Quests.FrostAndEmberSocietyRoute &&
-                player.Quests.FrostAndEmberStage == FrostAndEmber.JarthisDefeated)
+            if (player == null || player.Quests == null || !player.Quests.FrostAndEmberSocietyRoute)
+                return true;
+
+            int stage = player.Quests.FrostAndEmberStage;
+            bool receivesNote = stage == FrostAndEmber.JarthisDefeated;
+            bool entersCellar = FrostAndEmber.Enabled && player.Alive &&
+                stage >= FrostAndEmber.GuideAccountHeard && stage <= 24;
+            if (!receivesNote && !entersCellar)
+                return true;
+
+            // The camp is public. A legacy player can walk past the trapdoor without
+            // being moved to the cellar or receiving the epilogue note.
+            if (!FrostAndEmberLegacyAccess.CheckEntry(player, Map.Sosaria, FrostAndEmberStageThree.CellarArrival))
+                return true;
+
+            if (receivesNote)
             {
                 Server.Misc.FrostAndEmberEpilogue.GiveSallowNote(player);
                 return false;
             }
-            if (player == null || !FrostAndEmber.Enabled || !player.Alive || player.Quests == null ||
-                !player.Quests.FrostAndEmberSocietyRoute ||
-                player.Quests.FrostAndEmberStage < FrostAndEmber.GuideAccountHeard ||
-                player.Quests.FrostAndEmberStage > 24)
-                return true;
+
             BaseCreature.TeleportPets(player, FrostAndEmberStageThree.CellarArrival, Map.Sosaria);
             player.MoveToWorld(FrostAndEmberStageThree.CellarArrival, Map.Sosaria);
             player.PlaySound(0xEA);

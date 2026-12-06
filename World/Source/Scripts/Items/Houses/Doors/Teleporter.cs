@@ -156,6 +156,12 @@ namespace Server.Items
 
 		public virtual void DoTeleport( Mobile m )
 		{
+			Map map = m_MapDest == null || m_MapDest == Map.Internal ? m.Map : m_MapDest;
+			Point3D p = m_PointDest == Point3D.Zero ? m.Location : m_PointDest;
+
+			if ( !Server.Misc.FrostAndEmberLegacyAccess.CheckEntry( m as Server.Mobiles.PlayerMobile, map, p ) )
+				return;
+
 			if ( Server.Misc.FrostAndEmber.Enabled && !Server.Misc.JarthisCave.MayUse( this, m ) )
 			{
 				Server.Misc.JarthisCave.Deny( m );
@@ -181,16 +187,6 @@ namespace Server.Items
 				Server.Misc.FrostAndEmberAscension.Deny( m );
 				return;
 			}
-
-			Map map = m_MapDest;
-
-			if ( map == null || map == Map.Internal )
-				map = m.Map;
-
-			Point3D p = m_PointDest;
-
-			if ( p == Point3D.Zero )
-				p = m.Location;
 
 			Server.Mobiles.BaseCreature.TeleportPets( m, p, map );
 

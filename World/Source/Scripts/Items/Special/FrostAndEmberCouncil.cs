@@ -199,18 +199,20 @@ namespace Server.Items
         {
             if (mobile == null || !(mobile is PlayerMobile)) return true;
             if (!mobile.Alive || Math.Abs(mobile.Z - Z) > 6) return true;
+            Point3D target = Entry ? FrostAndEmberCouncil.CouncilArrival : FrostAndEmberCouncil.CouncilReturn;
+            if (!FrostAndEmberLegacyAccess.CheckEntry((PlayerMobile)mobile, Map.Sosaria, target))
+                return false;
             if (Entry && !Server.Misc.FrostAndEmberCouncil.MayEnter(mobile))
             {
                 Server.Misc.FrostAndEmberCouncil.Deny(mobile);
                 return false;
             }
-            Point3D target = Entry ? Server.Misc.FrostAndEmberCouncil.CouncilArrival :
-                Server.Misc.FrostAndEmberCouncil.CouncilReturn;
             Timer.DelayCall(TimeSpan.Zero, () =>
             {
                 if (mobile.Deleted || !mobile.Alive || mobile.Map != Map.Sosaria ||
                     !mobile.InRange(Location, 2) || Math.Abs(mobile.Z - Z) > 6) return;
                 if (Entry && !Server.Misc.FrostAndEmberCouncil.MayEnter(mobile)) return;
+                if (!FrostAndEmberLegacyAccess.CheckEntry((PlayerMobile)mobile, Map.Sosaria, target)) return;
                 BaseCreature.TeleportPets(mobile, target, Map.Sosaria);
                 mobile.MoveToWorld(target, Map.Sosaria);
                 mobile.PlaySound(0xEA);

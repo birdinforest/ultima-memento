@@ -9,6 +9,13 @@ namespace Server.Misc
     public static class FrostAndEmberBritainOverlay
     {
         private static readonly Point3D WestPetPost = new Point3D(3021, 1071, 0);
+        private static readonly Point3D[][] PairedDoorPosts =
+        {
+            new[] { HeadquartersPoint(3032, 1079, 5), HeadquartersPoint(3032, 1078, 5) },
+            new[] { HeadquartersPoint(3012, 1082, 5), HeadquartersPoint(3012, 1081, 5) },
+            new[] { HeadquartersPoint(3027, 1073, 45), HeadquartersPoint(3027, 1072, 45) }
+        };
+        private static readonly Point3D SingleDoorPost = HeadquartersPoint(3027, 1084, 45);
 
         public static Point3D HeadquartersPoint(int x, int y, int z)
         {
@@ -33,10 +40,9 @@ namespace Server.Misc
                 () => World.Items.Values.OfType<FrostAndEmberHeadquartersSign>().Any(s => !s.Deleted),
                 () =>
                 {
-                    Pair(3032, 1079, 1078, 5);
-                    Pair(3012, 1082, 1081, 5);
-                    Pair(3027, 1073, 1072, 45);
-                    Door(3027, 1084, 45, DoorFacing.SouthCW);
+                    foreach (Point3D[] posts in PairedDoorPosts)
+                        Pair(posts[0], posts[1]);
+                    Door(SingleDoorPost, DoorFacing.SouthCW);
                     new FrostAndEmberHeadquartersSign().MoveToWorld(
                         HeadquartersPoint(3033, 1077, 5), Map.Sosaria);
                 });
@@ -45,18 +51,24 @@ namespace Server.Misc
                 () => false, RestoreLakeside);
         }
 
-        private static void Pair(int x, int southY, int northY, int z)
+        internal static bool IsHeadquartersDoorPost(Point3D post)
         {
-            BaseDoor south = Door(x, southY, z, DoorFacing.SouthCW);
-            BaseDoor north = Door(x, northY, z, DoorFacing.NorthCCW);
+            return post == SingleDoorPost ||
+                PairedDoorPosts.Any(posts => post == posts[0] || post == posts[1]);
+        }
+
+        private static void Pair(Point3D southPost, Point3D northPost)
+        {
+            BaseDoor south = Door(southPost, DoorFacing.SouthCW);
+            BaseDoor north = Door(northPost, DoorFacing.NorthCCW);
             south.Link = north;
             north.Link = south;
         }
 
-        private static BaseDoor Door(int x, int y, int z, DoorFacing facing)
+        private static BaseDoor Door(Point3D post, DoorFacing facing)
         {
             var door = new StrongWoodDoor(facing) { Locked = false };
-            door.MoveToWorld(HeadquartersPoint(x, y, z), Map.Sosaria);
+            door.MoveToWorld(post, Map.Sosaria);
             return door;
         }
 

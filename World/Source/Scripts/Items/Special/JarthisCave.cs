@@ -33,11 +33,7 @@ namespace Server.Misc
             if (passage == null || passage.Deleted || passage.Parent != null || passage.Map != Map.Sosaria ||
                 !ExteriorEntranceArea.Contains(passage.Location) || !ExcavationArea.Contains(passage.Destination))
                 return true;
-            if (mobile == null || mobile.Deleted) return false;
-            if (mobile.AccessLevel >= AccessLevel.GameMaster) return true;
-            var player = mobile as PlayerMobile;
-            return player == null || (player.Quests != null &&
-                player.Quests.FrostAndEmberStage >= FrostAndEmber.ForemanDirected);
+            return CanEnter(mobile);
         }
 
         public static bool MayUse(Teleporter teleporter, Mobile mobile)
@@ -48,15 +44,24 @@ namespace Server.Misc
                 return true;
             if (teleporter.MapDest != null && teleporter.MapDest != Map.Internal && teleporter.MapDest != Map.Sosaria)
                 return true;
-            if (mobile.AccessLevel >= AccessLevel.GameMaster) return true;
+            return CanEnter(mobile);
+        }
+
+        private static bool CanEnter(Mobile mobile)
+        {
+            if (mobile == null || mobile.Deleted) return false;
             var player = mobile as PlayerMobile;
+            if (FrostAndEmberLegacyAccess.NeedsMapAccess(player, Map.Sosaria)) return false;
+            if (mobile.AccessLevel >= AccessLevel.GameMaster) return true;
             return player == null || (player.Quests != null &&
                 player.Quests.FrostAndEmberStage >= FrostAndEmber.ForemanDirected);
         }
 
         public static void Deny(Mobile mobile)
         {
-            if (mobile != null)
+            if (FrostAndEmberLegacyAccess.NeedsMapAccess(mobile as PlayerMobile, Map.Sosaria))
+                FrostAndEmberLegacyAccess.SendExcavationUpdate(mobile);
+            else if (mobile != null)
                 mobile.SendMessage(StringCatalog.ResolveByKey(mobile.Account, "fe.excavation.entry.denied"));
         }
     }

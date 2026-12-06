@@ -18,6 +18,8 @@ namespace Server.Misc
         public static readonly Point3D ShoreLanding = new Point3D(1610, 2646, 0);
         public static readonly Point3D DoorPost = new Point3D(7107, 3649, 0);
         public static readonly Point3D WorksLanding = new Point3D(6738, 3030, 0);
+        private const int OldShoreEntranceY = 2644;
+        private const int ShoreEntranceY = 2645;
         private static readonly Rectangle2D WorksA = new Rectangle2D(6704, 2952, 72, 84);
         private static readonly Rectangle2D WorksB = new Rectangle2D(6724, 2874, 32, 48);
 
@@ -55,16 +57,46 @@ namespace Server.Misc
                 () => World.Items.Values.OfType<FrostAndEmberCoastPassage>().Any(i => !i.Deleted),
                 () =>
                 {
-                    for (int x = 1609; x <= 1611; x++)
-                        new FrostAndEmberCoastPassage(CaveLanding).MoveToWorld(new Point3D(x, 2644, 0), Map.Sosaria);
                     new FrostAndEmberCoastPassage(ShoreLanding).MoveToWorld(new Point3D(7107, 3655, 0), Map.Sosaria);
                     new FrostAndEmberCoastPassage(ShoreLanding).MoveToWorld(new Point3D(7108, 3655, 0), Map.Sosaria);
                     new FrostAndEmberWorksDoor().MoveToWorld(DoorPost, Map.Sosaria);
                 });
+
+            EnsureShoreEntrances();
+        }
+
+        private static void EnsureShoreEntrances()
+        {
+            // The original trigger row is ignored land at Z20 in the FE map. Put the
+            // entrance on the adjacent walkable road without moving the return landing.
+            var existing = World.Items.Values.OfType<FrostAndEmberCoastPassage>()
+                .Where(p => !p.Deleted && p.Parent == null && p.Map == Map.Sosaria &&
+                    p.MapDest == Map.Sosaria && p.PointDest == CaveLanding &&
+                    p.Z == 0 && p.X >= 1609 && p.X <= 1611 &&
+                    (p.Y == ShoreEntranceY || p.Y == OldShoreEntranceY))
+                .OrderBy(p => p.Y != ShoreEntranceY).ThenBy(p => (int)p.Serial)
+                .ToArray();
+
+            for (int x = 1609; x <= 1611; x++)
+            {
+                var post = new Point3D(x, ShoreEntranceY, 0);
+                var entrance = existing.FirstOrDefault(p => p.X == x) ?? new FrostAndEmberCoastPassage(CaveLanding);
+                if (entrance.Map != Map.Sosaria || entrance.Location != post)
+                    entrance.MoveToWorld(post, Map.Sosaria);
+
+                foreach (var duplicate in existing)
+                    if (duplicate != entrance && duplicate.X == x)
+                        duplicate.Delete();
+            }
         }
 
         public static bool InWorks(Map map, Point3D p)
         { return map == Map.Sosaria && (WorksA.Contains(p) || WorksB.Contains(p)); }
+
+        internal static bool CheckClientAccess(PlayerMobile player)
+        {
+            return FrostAndEmberLegacyAccess.CheckEntry(player, Map.Sosaria, CaveLanding);
+        }
 
         public static FrostAndEmberMeridianSeal CarriedSeal(PlayerMobile player)
         {
@@ -84,7 +116,7 @@ namespace Server.Misc
         }
         public static void GiveSeal(PlayerMobile player)
         {
-            if (player == null || player.Deleted || HasSeal(player)) return;
+            if (player == null || player.Deleted || HasSeal(player) || !CheckClientAccess(player)) return;
             Container bank = player.FindBankNoCreate();
             foreach (var stray in World.Items.Values.OfType<FrostAndEmberMeridianSeal>().Where(i =>
                 !i.Deleted && i.Owner == player && i != player.Holding &&
@@ -126,6 +158,7 @@ namespace Server.Misc
             {
                 if (player == null || player.Deleted || player.AccessLevel > AccessLevel.Player ||
                     player.Map != crane.Map || !player.InRange(crane.Location, 20) || player.Quests == null ||
+                    FrostAndEmberLegacyAccess.NeedsMapAccess(player, Map.Sosaria) ||
                     player.Quests.FrostAndEmberStage < FrostAndEmber.CutterIdentified ||
                     player.Quests.FrostAndEmberStage > FrostAndEmber.MeridianSealRead ||
                     (player.Quests.FrostAndEmberSocietyRoute && player.Quests.FrostAndEmberStage == FrostAndEmber.CutterIdentified) ||
@@ -136,12 +169,20 @@ namespace Server.Misc
             return awarded;
         }
         public static bool CanTalk(FrostAndEmberCrane crane, PlayerMobile player)
-        { return FrostAndEmber.Enabled && FrostAndEmberStageThree.CanTalk(crane, player); }
+        { return FrostAndEmber.Enabled && CheckClientAccess(player) && FrostAndEmberStageThree.CanTalk(crane, player); }
         public static bool HasDockTruce(Mobile creature, Mobile target)
         {
-            if (creature == null || target == null || creature.Map != Map.Sosaria ||
-                !new Rectangle2D(1604, 2644, 15, 37).Contains(creature.Location)) return false;
+            if (creature == null || target == null || creature.Map != Map.Sosaria) return false;
             PlayerMobile player = MobileUtilities.TryGetMasterPlayer(target);
+            // FE dock encounters must not spill into the old client's public beach route.
+            if (FrostAndEmberLegacyAccess.NeedsMapAccess(player, Map.Sosaria))
+            {
+                var spawned = creature as BaseCreature;
+                if (creature is FrostAndEmberCrane || spawned != null && spawned.SpawnerID > 0 &&
+                    World.FindItem((Serial)spawned.SpawnerID) is FrostAndEmberCoastSpawner)
+                    return true;
+            }
+            if (!new Rectangle2D(1604, 2644, 15, 37).Contains(creature.Location)) return false;
             if (player == null || player.Quests == null || !player.Quests.FrostAndEmberSocietyRoute ||
                 player.Quests.FrostAndEmberStage < FrostAndEmber.CutterIdentified ||
                 player.Quests.FrostAndEmberStage > FrostAndEmber.MeridianSealRead) return false;
@@ -174,7 +215,8 @@ namespace Server.Misc
                 gump.Reader.Quests.FrostAndEmberSocietyRoute ||
                 gump.Reader.Quests.FrostAndEmberStage != FrostAndEmber.CutterIdentified ||
                 gump.Seal == null || gump.Seal.Deleted || gump.Seal.Owner != gump.Reader ||
-                gump.Reader.Backpack == null || !gump.Seal.IsChildOf(gump.Reader.Backpack)) return false;
+                gump.Reader.Backpack == null || !gump.Seal.IsChildOf(gump.Reader.Backpack) ||
+                !CheckClientAccess(gump.Reader)) return false;
             gump.Answered = true;
             gump.Reader.Quests.FrostAndEmberStage = FrostAndEmber.MeridianSealRead;
             gump.Reader.SendMessage(0x53D, StringCatalog.ResolveByKey(gump.Reader.Account, "fe.coast.seal.recorded"));
@@ -183,8 +225,9 @@ namespace Server.Misc
         public static bool MayEnterWorks(Mobile mobile)
         {
             if (mobile == null || mobile.Deleted) return false;
-            if (mobile.AccessLevel >= AccessLevel.GameMaster) return true;
             var player = mobile as PlayerMobile;
+            if (FrostAndEmberLegacyAccess.NeedsMapAccess(player, Map.Sosaria)) return false;
+            if (mobile.AccessLevel >= AccessLevel.GameMaster) return true;
             if (player == null) return true;
             if (!player.Alive || player.Quests == null) return false;
             int stage = player.Quests.FrostAndEmberStage;
@@ -204,6 +247,7 @@ namespace Server.Misc
         public static bool UseDoor(FrostAndEmberWorksDoor door, Mobile mobile)
         {
             if (door == null || door.Deleted || mobile == null) return false;
+            if (!CheckClientAccess(mobile as PlayerMobile)) return true;
             if (mobile.AccessLevel >= AccessLevel.GameMaster) return false;
             if (!mobile.Alive || mobile.Map != door.Map || !mobile.InRange(door.GetWorldLocation(), 2) ||
                 Math.Abs(mobile.Z - door.Z) > 12 || !MayEnterWorks(mobile)) { Deny(mobile); return true; }
@@ -228,7 +272,8 @@ namespace Server.Items
         public override void OnDoubleClick(Mobile from)
         {
             var reader = from as PlayerMobile;
-            if (reader == null || !reader.Alive || reader.Backpack == null || !IsChildOf(reader.Backpack)) return;
+            if (reader == null || !reader.Alive || reader.Backpack == null || !IsChildOf(reader.Backpack) ||
+                !Server.Misc.FrostAndEmberCoast.CheckClientAccess(reader)) return;
             reader.CloseGump(typeof(FrostAndEmberSealGump));
             reader.SendGump(new FrostAndEmberSealGump(this, reader));
         }
