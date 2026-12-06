@@ -18,6 +18,8 @@ namespace Server.Misc
         public static readonly Point3D ShoreLanding = new Point3D(1610, 2646, 0);
         public static readonly Point3D DoorPost = new Point3D(7107, 3649, 0);
         public static readonly Point3D WorksLanding = new Point3D(6738, 3030, 0);
+        private const int OldShoreEntranceY = 2644;
+        private const int ShoreEntranceY = 2645;
         private static readonly Rectangle2D WorksA = new Rectangle2D(6704, 2952, 72, 84);
         private static readonly Rectangle2D WorksB = new Rectangle2D(6724, 2874, 32, 48);
 
@@ -55,12 +57,37 @@ namespace Server.Misc
                 () => World.Items.Values.OfType<FrostAndEmberCoastPassage>().Any(i => !i.Deleted),
                 () =>
                 {
-                    for (int x = 1609; x <= 1611; x++)
-                        new FrostAndEmberCoastPassage(CaveLanding).MoveToWorld(new Point3D(x, 2644, 0), Map.Sosaria);
                     new FrostAndEmberCoastPassage(ShoreLanding).MoveToWorld(new Point3D(7107, 3655, 0), Map.Sosaria);
                     new FrostAndEmberCoastPassage(ShoreLanding).MoveToWorld(new Point3D(7108, 3655, 0), Map.Sosaria);
                     new FrostAndEmberWorksDoor().MoveToWorld(DoorPost, Map.Sosaria);
                 });
+
+            EnsureShoreEntrances();
+        }
+
+        private static void EnsureShoreEntrances()
+        {
+            // The original trigger row is ignored land at Z20 in the FE map. Put the
+            // entrance on the adjacent walkable road without moving the return landing.
+            var existing = World.Items.Values.OfType<FrostAndEmberCoastPassage>()
+                .Where(p => !p.Deleted && p.Parent == null && p.Map == Map.Sosaria &&
+                    p.MapDest == Map.Sosaria && p.PointDest == CaveLanding &&
+                    p.Z == 0 && p.X >= 1609 && p.X <= 1611 &&
+                    (p.Y == ShoreEntranceY || p.Y == OldShoreEntranceY))
+                .OrderBy(p => p.Y != ShoreEntranceY).ThenBy(p => (int)p.Serial)
+                .ToArray();
+
+            for (int x = 1609; x <= 1611; x++)
+            {
+                var post = new Point3D(x, ShoreEntranceY, 0);
+                var entrance = existing.FirstOrDefault(p => p.X == x) ?? new FrostAndEmberCoastPassage(CaveLanding);
+                if (entrance.Map != Map.Sosaria || entrance.Location != post)
+                    entrance.MoveToWorld(post, Map.Sosaria);
+
+                foreach (var duplicate in existing)
+                    if (duplicate != entrance && duplicate.X == x)
+                        duplicate.Delete();
+            }
         }
 
         public static bool InWorks(Map map, Point3D p)
