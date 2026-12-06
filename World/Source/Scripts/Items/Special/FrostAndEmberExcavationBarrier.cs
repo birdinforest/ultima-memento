@@ -17,6 +17,10 @@ namespace Server.Misc
         private const int FenceGraphic = 0x0837;
         private const int SignPostGraphic = 0x0B9A;
         private const string UpdateKey = "fe.legacy.client.update";
+        private const string CoastUpdateKey = "fe.coast.legacy.update";
+        private const string SallowUpdateKey = "fe.sallow.legacy.update";
+        private static readonly Point3D BritainOutside = new Point3D(2902, 1058, 0);
+        private static readonly Point3D ShoreOutside = new Point3D(1614, 2646, 0);
 
         private static readonly Zone[] Zones =
         {
@@ -25,7 +29,7 @@ namespace Server.Misc
                 new Rectangle2D(966, 2649, 4, 4), JarthisCave.ExcavationArea),
             // Exact envelope of the relocated headquarters, clear of the east and south corridors.
             new Zone(1, "fe.hq.legacy.sign", UpdateKey,
-                new Point3D(2902, 1058, 0), new Point2D(2899, 1057),
+                BritainOutside, new Point2D(2899, 1057),
                 new Rectangle2D(2871, 1048, 29, 27), new Rectangle2D(2871, 1075, 25, 4)),
             // Match the village contour without enclosing the original beach to the south or east.
             new Zone(3, "fe.lornmere.legacy.sign", UpdateKey,
@@ -36,7 +40,26 @@ namespace Server.Misc
                 new Rectangle2D(1178, 1159, 60, 16),
                 new Rectangle2D(1183, 1175, 43, 10),
                 new Rectangle2D(1183, 1185, 28, 6),
-                new Rectangle2D(1201, 1191, 10, 4))
+                new Rectangle2D(1201, 1191, 10, 4)),
+            // Fence the reshaped land strip only. Leave the old beach on both sides and
+            // the east-west crossover at Y 2664-2665 open.
+            new Zone(1, "fe.coast.legacy.sign", CoastUpdateKey, ShoreOutside, new Point2D(1612, 2655),
+                new Rectangle2D(1609, 2644, 3, 8), new Rectangle2D(1609, 2652, 4, 8),
+                new Rectangle2D(1609, 2660, 3, 4)),
+            // Guard the new dock beyond the original waterline without putting rails in the sea.
+            new Zone(1, CoastUpdateKey, ShoreOutside,
+                new Rectangle2D(1608, 2642, 5, 2), new Rectangle2D(1608, 2644, 1, 1),
+                new Rectangle2D(1612, 2644, 1, 1), new Rectangle2D(1608, 2667, 5, 9),
+                new Rectangle2D(1606, 2676, 14, 5), new Rectangle2D(1616, 2681, 3, 3)),
+            // The original map has no walkable land in these FE interiors.
+            new Zone(1, CoastUpdateKey, ShoreOutside,
+                new Rectangle2D(7104, 3648, 8, 16), new Rectangle2D(6696, 2944, 80, 96),
+                new Rectangle2D(6720, 2872, 40, 56)),
+            new Zone(1, SallowUpdateKey, FrostAndEmberStageThree.TentArrival,
+                new Rectangle2D(6880, 3488, 16, 16)),
+            new Zone(1, UpdateKey, BritainOutside,
+                new Rectangle2D(6976, 3640, 16, 24), new Rectangle2D(7040, 3576, 40, 32),
+                new Rectangle2D(7040, 3648, 24, 24))
         };
 
         private static readonly ConditionalWeakTable<NetState, ClientStatus> Clients =
@@ -86,6 +109,11 @@ namespace Server.Misc
                 FirstContourNotice = firstContourNotice;
             }
 
+            public Zone(int mapIndex, string denialKey, Point3D outside, params Rectangle2D[] areas)
+                : this(mapIndex, null, denialKey, outside, Point3D.Zero, 0, 0, 0, areas)
+            {
+            }
+
             public Map Map => Server.Map.Maps[MapIndex];
 
             public bool Contains(Point3D location)
@@ -99,6 +127,9 @@ namespace Server.Misc
 
             public IEnumerable<FrostAndEmberLegacyFenceLayout.Marker> BuildMarkers()
             {
+                if (SignKey == null)
+                    yield break;
+
                 if (FirstContourNotice.HasValue)
                 {
                     // A separate reader on the game engine's original MUL leaves the live FE tile matrix untouched.
