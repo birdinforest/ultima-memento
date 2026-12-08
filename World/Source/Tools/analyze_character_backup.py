@@ -1175,6 +1175,7 @@ def parse_item_record(data: bytes):
         "version": version,
         "hue": 0, "amount": 1, "layer": 0, "name": None,
         "parent": None, "children": [], "flags": 0,
+        "x": None, "y": None, "z": None, "map": None,
     }
 
     if version >= 14:
@@ -1248,14 +1249,18 @@ def parse_item_record(data: bytes):
         r.read_byte()
 
     if flags & SaveFlag.LocationFull:
-        r.read_encoded_int(); r.read_encoded_int(); r.read_encoded_int()
+        props["x"] = r.read_encoded_int()
+        props["y"] = r.read_encoded_int()
+        props["z"] = r.read_encoded_int()
     else:
         if flags & SaveFlag.LocationByteXY:
-            r.read_byte(); r.read_byte()
+            props["x"] = r.read_byte()
+            props["y"] = r.read_byte()
         elif flags & SaveFlag.LocationShortXY:
-            r.read_int16(); r.read_int16()
+            props["x"] = r.read_int16()
+            props["y"] = r.read_int16()
         if flags & SaveFlag.LocationSByteZ:
-            r.read_sbyte()
+            props["z"] = r.read_sbyte()
 
     if flags & SaveFlag.ItemID:
         r.read_encoded_int()   # ItemID — handled by constructor
@@ -1289,7 +1294,7 @@ def parse_item_record(data: bytes):
 
     # ── Map (1 byte) ──────────────────────────────────────────────────────
     if flags & SaveFlag.Map:
-        r.read_byte()
+        props["map"] = r.read_byte()
 
     # ── Boolean flags (Visible / Movable / Stackable) ─────────────────────
     if flags & SaveFlag.Visible:
