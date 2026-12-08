@@ -100,8 +100,10 @@ namespace Server.Misc
 			World.Save( true, permitBackgroundWrite );
 		}
 
-		private const int TodayBackupRetention = 6;
-		private const int PreviousDayBackupRetention = 3;
+		// Today and the prior (RecentFullRetentionDays - 1) calendar days: keep every backup.
+		private const int RecentFullRetentionDays = 3;
+		// Next OlderDailySnapshotDays before that: keep only the latest backup per calendar day.
+		private const int OlderDailySnapshotDays = 3;
 
 		private static void Backup()
 		{
@@ -287,12 +289,15 @@ namespace Server.Misc
 				return;
 
 			DateTime today = DateTime.Today;
-			DateTime previousDay = today.AddDays( -1 );
-
 			int deleted = 0;
-			deleted += TrimBackupGroup( backups, today, TodayBackupRetention );
-			deleted += TrimBackupGroup( backups, previousDay, PreviousDayBackupRetention );
-			deleted += RemoveBackupsOutsideDates( backups, today, previousDay );
+
+			for ( int dayOffset = RecentFullRetentionDays; dayOffset < RecentFullRetentionDays + OlderDailySnapshotDays; ++dayOffset )
+			{
+				DateTime targetDate = today.AddDays( -dayOffset );
+				deleted += TrimBackupGroup( backups, targetDate, 1 );
+			}
+
+			deleted += RemoveBackupsOlderThanRetentionWindow( backups, today );
 
 			watch.Stop();
 			Console.WriteLine( "Backup: retention removed {0} directories in {1:F2} seconds.", deleted, watch.Elapsed.TotalSeconds );
@@ -354,15 +359,17 @@ namespace Server.Misc
 			return deleted;
 		}
 
-		private static int RemoveBackupsOutsideDates( List<KeyValuePair<DirectoryInfo, DateTime>> backups, DateTime today, DateTime previousDay )
+		private static int RemoveBackupsOlderThanRetentionWindow( List<KeyValuePair<DirectoryInfo, DateTime>> backups, DateTime today )
 		{
+			int retentionDays = RecentFullRetentionDays + OlderDailySnapshotDays;
 			int deleted = 0;
 
 			for ( int i = 0; i < backups.Count; ++i )
 			{
 				DateTime date = backups[i].Value.Date;
+				int ageDays = ( today - date ).Days;
 
-				if ( date != today.Date && date != previousDay.Date )
+				if ( ageDays >= retentionDays )
 				{
 					if ( DeleteDirectorySafe( backups[i].Key ) )
 						++deleted;

@@ -7,14 +7,18 @@ parent chain, immediate container (type + name), and world/ nesting location.
 
 Reuse parsers from analyze_character_backup.py (same directory).
 
-Usage (from repo root):
+Usage (from repo root or World/):
   python3 World/Source/Tools/trace_item_in_save.py \\
     --saves World/Saves \\
-  --serial 0x4084F0CB
+    --serial 0x4084F0CB
+
+  python3 World/Source/Tools/trace_item_in_save.py \\
+    --saves Backups/Automatic/Backup\\(1-12-2026-16-49-55\\)/ \\
+    --serial 0x4084F0CB \\
+    --serial 0x404CFAAF
 
 Prefer a quiescent Saves copy (server stopped or snapshot) to avoid torn reads.
-
-  python3 World/Source/Tools/trace_item_in_save.py --help
+Hex serials use digits 0-9 and A-F only (letter O is not valid — use zero 0).
 """
 
 from __future__ import annotations
@@ -53,10 +57,25 @@ def default_saves_path() -> Path:
 
 
 def parse_serial(text: str) -> int:
-    text = text.strip()
-    if text.lower().startswith("0x"):
-        return int(text, 16)
-    return int(text)
+    raw = text.strip()
+    if raw.lower().startswith("0x"):
+        digits = raw[2:].replace("_", "").replace(" ", "")
+        if not digits:
+            raise ValueError(f"Empty hex serial after 0x: {text!r}")
+        bad = [c for c in digits if c.upper() not in "0123456789ABCDEF"]
+        if bad:
+            hint = ""
+            if any(c in "Oo" for c in bad):
+                hint = " — use digit 0, not letter O"
+            raise ValueError(
+                f"Invalid hex serial {text!r}: invalid character(s) {sorted(set(bad))}{hint}"
+            )
+        return int(digits, 16)
+    if not raw.isdigit():
+        raise ValueError(
+            f"Invalid serial {text!r}: use 0x........ (hex) or decimal digits."
+        )
+    return int(raw)
 
 
 def format_serial(serial: int) -> str:
@@ -282,7 +301,7 @@ def describe_location(
         loc["nesting"] = (
             f"Inside container {immediate_container['serial']} "
             f"({immediate_container.get('type') or '?'}) "
-            f'{immediate_container.get("display_name")}'
+            f"{immediate_container.get('display_name')}"
         )
     elif parent_serial is None or parent_serial == 0:
         loc["nesting"] = "Top-level (no parent in save)"
@@ -374,7 +393,7 @@ def trace_serial(
         immediate_container,
     )
 
-    result: Dict[str, Any] = {
+    return {
         "serial": format_serial(serial),
         "status": "FOUND",
         "type": entry["type_short"],
@@ -388,7 +407,6 @@ def trace_serial(
         "location": location,
         "direct_children_count": len(children_map.get(serial, [])),
     }
-    return result
 
 
 def print_human(result: Dict[str, Any]) -> None:
@@ -400,7 +418,7 @@ def print_human(result: Dict[str, Any]) -> None:
             print(result["message"])
         return
 
-    print(f"Status: FOUND")
+    print("Status: FOUND")
     print(f"Type:   {result['type']} ({result['type_full']})")
     print(f"Name:   {result['display_name']}")
     print(f"Hue:    {result.get('hue')}")
@@ -425,7 +443,10 @@ def print_human(result: Dict[str, Any]) -> None:
     print(f"  {loc.get('nesting')}")
     print(f"  {loc.get('world_summary')}")
     if loc.get("relative_xyz") and loc.get("relative_xyz") != "—":
-        print(f"  Relative coords on record: {loc.get('relative_xyz')} ({loc.get('relative_map')})")
+        print(
+            f"  Relative coords on record: {loc.get('relative_xyz')} "
+            f"({loc.get('relative_map')})"
+        )
 
     print("\nParent chain (item → … → root):")
     for i, node in enumerate(result.get("parent_chain") or []):
@@ -434,11 +455,9 @@ def print_human(result: Dict[str, Any]) -> None:
         extra = node.get("display_name")
         if node.get("kind") == "mobile" and node.get("mobile_name"):
             extra = node["mobile_name"]
-        coord = node.get("xyz")
-        map_l = node.get("map_label")
         print(
             f"{prefix}[{i}] {node['serial']}  {label}  {extra}  "
-            f"({map_l} {coord})"
+            f"({node.get('map_label')} {node.get('xyz')})"
         )
 
 
@@ -450,24 +469,29 @@ def main() -> int:
         "--saves",
         type=Path,
         default=None,
-        help=f"Path to World/Saves (default: {default_saves_path()})",
+        help=f"Path to Saves or backup root (default: {default_saves_path()})",
     )
     parser.add_argument(
         "--serial",
         action="append",
         required=True,
-        help="Item serial: 0x........ or decimal. Repeat for multiple.",
+        help="Item serial: 0x........ hex (0-9, A-F) or decimal. Repeatable.",
     )
     parser.add_argument("--json", action="store_true", help="Emit JSON only.")
     args = parser.parse_args()
 
-    saves = args.saves if args.saves is not None else default_saves_path()
-    saves = saves.resolve()
+    saves = (args.saves if args.saves is not None else default_saves_path()).resolve()
 
     for rel in ("Items/Items.tdb", "Items/Items.idx", "Items/Items.bin"):
         if not (saves / rel).is_file():
             print(f"Missing required file: {saves / rel}", file=sys.stderr)
             return 1
+
+    try:
+        serials = [parse_serial(s) for s in args.serial]
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
 
     print(f"Reading Saves: {saves}", file=sys.stderr)
 
@@ -479,7 +503,6 @@ def main() -> int:
         file=sys.stderr,
     )
 
-    serials = [parse_serial(s) for s in args.serial]
     results = [
         trace_serial(
             s,
