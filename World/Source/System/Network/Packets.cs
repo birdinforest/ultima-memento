@@ -1816,12 +1816,18 @@ namespace Server.Network
 
 	public sealed class ContainerContent : Packet
 	{
-		public ContainerContent( Mobile beholder, Item beheld ) : base( 0x3C )
+		internal int NextItemIndex { get; private set; }
+
+		public ContainerContent( Mobile beholder, Item beheld ) : this( beholder, beheld, int.MaxValue )
+		{
+		}
+
+		internal ContainerContent( Mobile beholder, Item beheld, int maxEntries ) : base( 0x3C )
 		{
 			List<Item> items = beheld.Items;
 			int count = items.Count;
 
-			this.EnsureCapacity( 5 + (count * 19) );
+			this.EnsureCapacity( 5 + (Math.Min( count, maxEntries ) * 19) );
 
 			long pos = m_Stream.Position;
 
@@ -1829,9 +1835,10 @@ namespace Server.Network
 
 			m_Stream.Write( (ushort) 0 );
 
-			for ( int i = 0; i < count; ++i )
+			int index = 0;
+			for ( ; index < count && written < maxEntries; ++index )
 			{
-				Item child = items[i];
+				Item child = items[index];
 
 				if ( !child.Deleted && beholder.CanSee( child ) )
 				{
@@ -1850,6 +1857,7 @@ namespace Server.Network
 				}
 			}
 
+			NextItemIndex = index;
 			m_Stream.Seek( pos, SeekOrigin.Begin );
 			m_Stream.Write( (ushort) written );
 		}
@@ -1857,12 +1865,18 @@ namespace Server.Network
 
 	public sealed class ContainerContent6017 : Packet
 	{
-		public ContainerContent6017( Mobile beholder, Item beheld ) : base( 0x3C )
+		internal int NextItemIndex { get; private set; }
+
+		public ContainerContent6017( Mobile beholder, Item beheld ) : this( beholder, beheld, int.MaxValue )
+		{
+		}
+
+		internal ContainerContent6017( Mobile beholder, Item beheld, int maxEntries ) : base( 0x3C )
 		{
 			List<Item> items = beheld.Items;
 			int count = items.Count;
 
-			this.EnsureCapacity( 5 + (count * 20) );
+			this.EnsureCapacity( 5 + (Math.Min( count, maxEntries ) * 20) );
 
 			long pos = m_Stream.Position;
 
@@ -1870,9 +1884,10 @@ namespace Server.Network
 
 			m_Stream.Write( (ushort) 0 );
 
-			for ( int i = 0; i < count; ++i )
+			int index = 0;
+			for ( ; index < count && written < maxEntries; ++index )
 			{
-				Item child = items[i];
+				Item child = items[index];
 
 				if ( !child.Deleted && beholder.CanSee( child ) )
 				{
@@ -1892,6 +1907,7 @@ namespace Server.Network
 				}
 			}
 
+			NextItemIndex = index;
 			m_Stream.Seek( pos, SeekOrigin.Begin );
 			m_Stream.Write( (ushort) written );
 		}

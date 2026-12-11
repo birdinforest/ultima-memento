@@ -1567,6 +1567,26 @@ namespace Server.Multis
 			SetLockdown( i, locked, false );
 		}
 
+		private static void ClearLegacyMovingBoxLockdowns( MovingBox box, ArrayList entries )
+		{
+			if ( entries == null )
+				return;
+
+			for ( int index = entries.Count - 1; index >= 0; --index )
+			{
+				if ( !(entries[index] is Item item) || !item.IsChildOf( box ) )
+					continue;
+
+				entries.RemoveAt( index );
+				if ( !item.Deleted )
+				{
+					item.IsLockedDown = false;
+					item.Movable = true;
+					item.SetLastMoved();
+				}
+			}
+		}
+
 		private void SetLockdown( Item i, bool locked, bool checkContains )
 		{
 			if ( m_LockDowns == null )
@@ -1597,10 +1617,16 @@ namespace Server.Multis
 			if ( !locked )
 				i.SetLastMoved();
 
-			if ( (i is Container) && (!locked || !(i is BaseBoard)) )
+			// Housing crates hold thousands of items; only the crate itself is lockdown-listed.
+			if ( (i is Container) && (!locked || !(i is BaseBoard)) && !(i is MovingBox) )
 			{
 				foreach ( Item c in i.Items )
 					SetLockdown( c, locked, checkContains );
+			}
+			else if ( i is MovingBox box && !locked )
+			{
+				ClearLegacyMovingBoxLockdowns( box, m_LockDowns );
+				ClearLegacyMovingBoxLockdowns( box, VendorRentalContracts );
 			}
 		}
 
@@ -1616,7 +1642,7 @@ namespace Server.Multis
 
 			if ( item.Movable && !IsSecure( item ) )
 			{
-				int amt = 1 + item.TotalItems;
+				int amt = GetLockdownFootprint( item );
 
 				Item rootItem = item.RootParent as Item;
 				Item parentItem = item.Parent as Item;
@@ -2891,6 +2917,35 @@ namespace Server.Multis
 		public ArrayList Bans{ get{ return m_Bans; } set{ m_Bans = value; } }
 		public ArrayList Doors{ get{ return m_Doors; } set{ m_Doors = value; } }
 
+		private static int GetLockdownFootprint( Item item )
+		{
+			// Match the entries SetLockdown registers. Vendor deeds use a separate list.
+			if ( item.Deleted || item is VendorRentalContract )
+				return 0;
+
+			if ( !(item is Container) )
+				return 1 + item.TotalItems;
+
+			int count = 1;
+			if ( !(item is BaseBoard) )
+			{
+				foreach ( Item child in item.Items )
+					count += GetLockdownFootprint( child );
+			}
+			return count;
+		}
+
+		private static bool HasLockedMovingBoxParent( Item item )
+		{
+			for ( Item parent = item.Parent as Item; parent != null; parent = parent.Parent as Item )
+			{
+				if ( parent is MovingBox && parent.IsLockedDown )
+					return true;
+			}
+
+			return false;
+		}
+
 		public int GetLockdowns()
 		{
 			int count = 0;
@@ -2903,6 +2958,16 @@ namespace Server.Multis
 					{
 						Item item = (Item)m_LockDowns[i];
 						
+						// Old saves can still list the children individually until the crate is released.
+						if ( HasLockedMovingBoxParent( item ) )
+							continue;
+
+						if ( item is MovingBox )
+						{
+							count += GetLockdownFootprint( item );
+							continue;
+						}
+
 						if ( !(item is Container) )
 							count += item.TotalItems;
 					}

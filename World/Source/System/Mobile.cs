@@ -1679,7 +1679,7 @@ namespace Server
 				{
 					if( m_Holding != null )
 					{
-						UpdateTotal( m_Holding, TotalType.Weight, -(m_Holding.TotalWeight + m_Holding.PileWeight) );
+						UpdateTotal( m_Holding, TotalType.Weight, -(m_Holding.GetTotalForPlacement( TotalType.Weight, m_Holding, this ) + m_Holding.PileWeight) );
 
 						if( m_Holding.HeldBy == this )
 							m_Holding.HeldBy = null;
@@ -1692,7 +1692,7 @@ namespace Server
 
 					if( m_Holding != null )
 					{
-						UpdateTotal( m_Holding, TotalType.Weight, m_Holding.TotalWeight + m_Holding.PileWeight );
+						UpdateTotal( m_Holding, TotalType.Weight, m_Holding.GetTotalForPlacement( TotalType.Weight, m_Holding, this ) + m_Holding.PileWeight );
 
 						if( m_Holding.HeldBy == null )
 							m_Holding.HeldBy = this;
@@ -2685,12 +2685,12 @@ namespace Server
 					continue;
 
 				m_TotalGold += item.TotalGold;
-				m_TotalItems += item.TotalItems + 1;
-				m_TotalWeight += item.TotalWeight + item.PileWeight;
+				m_TotalItems += item.GetTotalForParent( TotalType.Items, this ) + 1;
+				m_TotalWeight += item.GetTotalForParent( TotalType.Weight, this ) + item.PileWeight;
 			}
 
 			if( m_Holding != null )
-				m_TotalWeight += m_Holding.TotalWeight + m_Holding.PileWeight;
+				m_TotalWeight += m_Holding.GetTotalForPlacement( TotalType.Weight, m_Holding, this ) + m_Holding.PileWeight;
 
 			if( m_TotalWeight != oldWeight )
 				OnWeightChange( oldWeight );
@@ -6342,8 +6342,8 @@ namespace Server
 			if( !item.IsVirtualItem )
 			{
 				UpdateTotal( item, TotalType.Gold, item.TotalGold );
-				UpdateTotal( item, TotalType.Items, item.TotalItems + 1 );
-				UpdateTotal( item, TotalType.Weight, item.TotalWeight + item.PileWeight );
+				UpdateTotal( item, TotalType.Items, item.GetTotalForParent( TotalType.Items, this ) + 1 );
+				UpdateTotal( item, TotalType.Weight, item.GetTotalForParent( TotalType.Weight, this ) + item.PileWeight );
 			}
 
 			item.Delta( ItemDelta.Update );
@@ -6387,8 +6387,8 @@ namespace Server
 				if( !item.IsVirtualItem )
 				{
 					UpdateTotal( item, TotalType.Gold, -item.TotalGold );
-					UpdateTotal( item, TotalType.Items, -(item.TotalItems + 1) );
-					UpdateTotal( item, TotalType.Weight, -(item.TotalWeight + item.PileWeight) );
+					UpdateTotal( item, TotalType.Items, -(item.GetTotalForParent( TotalType.Items, this ) + 1) );
+					UpdateTotal( item, TotalType.Weight, -(item.GetTotalForParent( TotalType.Weight, this ) + item.PileWeight) );
 				}
 
 				item.Parent = null;

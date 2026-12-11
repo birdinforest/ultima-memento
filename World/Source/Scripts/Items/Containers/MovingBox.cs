@@ -3,6 +3,7 @@ using Server;
 using Server.Localization;
 using Server.Regions;
 using Server.Mobiles;
+using Server.Network;
 
 namespace Server.Items
 {
@@ -37,7 +38,7 @@ namespace Server.Items
 			{
                 from.SendMessage(StringCatalog.Resolve(from.Account, "The crate doesn't seem to open as the wood is warped."));
 			}
-			else if ( !Movable || IsSecure )
+			else if ( !Movable || IsSecure || IsLockedDown )
 			{
                 from.SendMessage(StringCatalog.Resolve(from.Account, "The crate cannot be locked down if you want to open it."));
 			}
@@ -60,7 +61,7 @@ namespace Server.Items
                 from.SendMessage(StringCatalog.Resolve(from.Account, "The crate doesn't seem to open as the wood is warped."));
                 return false;
 			}
-			else if ( !Movable || IsSecure )
+			else if ( !Movable || IsSecure || IsLockedDown )
 			{
                 from.SendMessage(StringCatalog.Resolve(from.Account, "The crate cannot be locked down if you want to open it."));
 			}
@@ -86,7 +87,7 @@ namespace Server.Items
                 from.SendMessage(StringCatalog.Resolve(from.Account, "The crate doesn't seem to open as the wood is warped."));
                 return false;
 			}
-			else if ( !Movable )
+			else if ( !Movable || IsSecure || IsLockedDown )
 			{
                 from.SendMessage(StringCatalog.Resolve(from.Account, "The crate cannot be locked down if you want to open it."));
 			}
@@ -143,61 +144,53 @@ namespace Server.Items
 			Hue = 0xAC0;
 		}
 
-		public override int GetTotal(TotalType type)
-        {
-			bool weightless = false;
-			bool inBank = false;
-			bool cycleItems = true;
-			Item bank = null;
-				if ( ParentEntity is Item ){ bank = ParentEntity as Item; }
+		// Keep the crate's own totals accurate. Only its contribution to carried storage is waived.
+		protected override bool CountsContentsInParent( TotalType type, IEntity parent, Item movedItem, IEntity destination )
+		{
+			if ( type == TotalType.Gold || !Movable || IsSecure )
+				return true;
 
-			if ( RootParentEntity is PlayerMobile )
+			while ( parent is Item container )
 			{
-				while ( cycleItems )
-				{
-					if ( bank is BankBox ){ inBank = true; cycleItems = false; } else if ( bank.ParentEntity is Item ){ bank = bank.ParentEntity as Item; } else { cycleItems = false; }
-				}
+				// A bank or another housing crate must account for its own complete contents.
+				if ( container is BankBox || container is MovingBox || container.IsSecure || container.IsLockedDown )
+					return true;
+
+				parent = container == movedItem ? destination : container.ParentEntity;
 			}
 
-			if ( !Movable || IsSecure || inBank ){ weightless = false; }
-			else if ( RootParentEntity is PlayerMobile ){ weightless = true; }
-			else if ( ParentEntity == null ){ weightless = true; }
+			return !(parent is PlayerMobile);
+		}
 
-			if ( type == TotalType.Items && weightless )
-				return 0;
-			else if ( type == TotalType.Weight && weightless )
-				return 0;
-			else
-				return base.GetTotal(type);
-        }
+		private bool CanAccessContents( Mobile from )
+		{
+			return from.AccessLevel >= AccessLevel.GameMaster || (from == owner && Movable && !IsSecure && !IsLockedDown);
+		}
 
-		public override void UpdateTotal(Item sender, TotalType type, int delta)
-        {
-			bool weightless = false;
-			bool inBank = false;
-			bool cycleItems = true;
-			Item bank = null;
-				if ( ParentEntity is Item ){ bank = ParentEntity as Item; }
+		public override bool IsChildVisibleTo( Mobile from, Item child )
+		{
+			return CanAccessContents( from ) && base.IsChildVisibleTo( from, child );
+		}
 
-			if ( RootParentEntity is PlayerMobile )
+		public override bool CheckLift( Mobile from, Item item, ref LRReason reject )
+		{
+			if ( item != this && !CanAccessContents( from ) )
 			{
-				while ( cycleItems )
-				{
-					if ( bank is BankBox ){ inBank = true; cycleItems = false; } else if ( bank.ParentEntity is Item ){ bank = bank.ParentEntity as Item; } else { cycleItems = false; }
-				}
+				reject = LRReason.CannotLift;
+				return false;
 			}
+			return base.CheckLift( from, item, ref reject );
+		}
 
-			if ( !Movable || IsSecure || inBank ){ weightless = false; }
-			else if ( RootParentEntity is PlayerMobile ){ weightless = true; }
-			else if ( ParentEntity == null ){ weightless = true; }
+		public override bool CheckItemUse( Mobile from, Item item )
+		{
+			return (item == this || CanAccessContents( from )) && base.CheckItemUse( from, item );
+		}
 
-			if ( type == TotalType.Items && weightless )
-                base.UpdateTotal(sender, type, 0);
-			else if ( type == TotalType.Weight && weightless )
-                base.UpdateTotal(sender, type, 0);
-			else
-                base.UpdateTotal(sender, type, delta);
-        }
+		public override bool CheckHold( Mobile from, Item item, bool message, bool checkItems, int plusItems, int plusWeight )
+		{
+			return CanAccessContents( from ) && base.CheckHold( from, item, message, checkItems, plusItems, plusWeight );
+		}
 
 		public Mobile owner;
 		[CommandProperty( AccessLevel.GameMaster )]

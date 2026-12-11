@@ -206,6 +206,9 @@ namespace Server.Items
 
 		public virtual bool CheckHold( Mobile m, Item item, bool message, bool checkItems, int plusItems, int plusWeight )
 		{
+			if ( item == this || IsChildOf( item ) )
+				return false;
+
 			if ( m.AccessLevel < AccessLevel.GameMaster )
 			{
 				if ( IsDecoContainer )
@@ -218,7 +221,7 @@ namespace Server.Items
 
 				int maxItems = this.MaxItems;
 
-				if ( checkItems && maxItems != 0 && (this.TotalItems + plusItems + item.TotalItems + (item.IsVirtualItem ? 0 : 1)) > maxItems )
+				if ( checkItems && maxItems != 0 && (this.TotalItems + plusItems + item.GetTotalForPlacement( TotalType.Items, item, this ) + (item.IsVirtualItem ? 0 : 1)) > maxItems )
 				{
 					if ( message )
 						SendFullItemsMessage( m, item );
@@ -229,7 +232,7 @@ namespace Server.Items
 				{
 					int maxWeight = this.MaxWeight;
 
-					if ( maxWeight != 0 && (this.TotalWeight + plusWeight + item.TotalWeight + item.PileWeight) > maxWeight )
+					if ( maxWeight != 0 && (this.TotalWeight + plusWeight + item.GetTotalForPlacement( TotalType.Weight, item, this ) + item.PileWeight) > maxWeight )
 					{
 						if ( message )
 							SendFullWeightMessage( m, item );
@@ -238,6 +241,9 @@ namespace Server.Items
 					}
 				}
 			}
+
+			if ( !CountsContentsInParent( TotalType.Items, ParentEntity ) )
+				return true;
 
 			object parent = this.Parent;
 
@@ -1443,6 +1449,29 @@ namespace Server.Items
 			return base.GetTotal( type );
 		}
 
+		internal override int GetTotalForPlacement( TotalType type, Item movedItem, IEntity destination )
+		{
+			IEntity parent = this == movedItem ? destination : ParentEntity;
+			if ( !CountsContentsInParent( type, parent, movedItem, destination ) )
+				return 0;
+
+			int total = GetTotal( type );
+			int cachedTotal = type == TotalType.Items ? m_TotalItems : m_TotalWeight;
+
+			// Apply the projected change for descendants of a moved bag without replacing
+			// totals intentionally overridden by specialized containers.
+			if ( m_Items != null && total == cachedTotal )
+			{
+				foreach ( Item child in m_Items )
+				{
+					if ( !child.IsVirtualItem )
+						total += child.GetTotalForPlacement( type, movedItem, destination ) - child.GetTotalForParent( type, this );
+				}
+			}
+
+			return total;
+		}
+
 		public override void UpdateTotal( Item sender, TotalType type, int delta )
 		{
 			if ( sender != this && delta != 0 && !sender.IsVirtualItem )
@@ -1489,8 +1518,8 @@ namespace Server.Items
 					continue;
 
 				m_TotalGold += item.TotalGold;
-				m_TotalItems += item.TotalItems + 1;
-				m_TotalWeight += item.TotalWeight + item.PileWeight;
+				m_TotalItems += item.GetTotalForParent( TotalType.Items, this ) + 1;
+				m_TotalWeight += item.GetTotalForParent( TotalType.Weight, this ) + item.PileWeight;
 			}
 		}
 
@@ -1674,14 +1703,39 @@ namespace Server.Items
 			else
 				to.Send( new ContainerDisplay( this ) );
 			
+			// Keep the initial snapshot within both the 16-bit length field and the
+			// 64 KiB compression buffer, even at the worst-case 11 bits per byte.
+			const int maxSnapshotEntries = 2000;
+			int nextItemIndex;
 			if ( ns.ContainerGridLines )
-				to.Send( new ContainerContent6017( to, this ) );
+			{
+				var snapshot = new ContainerContent6017( to, this, maxSnapshotEntries );
+				nextItemIndex = snapshot.NextItemIndex;
+				to.Send( snapshot );
+			}
 			else
-				to.Send( new ContainerContent( to, this ) );
+			{
+				var snapshot = new ContainerContent( to, this, maxSnapshotEntries );
+				nextItemIndex = snapshot.NextItemIndex;
+				to.Send( snapshot );
+			}
+
+			// A second snapshot would replace the client's contents, so append the rest.
+			List<Item> items = Items;
+			for ( int i = nextItemIndex; i < items.Count; ++i )
+			{
+				Item child = items[i];
+				if ( child.Deleted || !to.CanSee( child ) )
+					continue;
+
+				if ( ns.ContainerGridLines )
+					to.Send( new ContainerContentUpdate6017( child ) );
+				else
+					to.Send( new ContainerContentUpdate( child ) );
+			}
 
 			if ( ObjectPropertyList.Enabled )
 			{
-				List<Item> items = this.Items;
 				string locale = AccountLang.IsChinese( AccountLang.GetLanguageCode( to.Account ) ) ? "zh" : "en";
 
 				for ( int i = 0; i < items.Count; ++i )

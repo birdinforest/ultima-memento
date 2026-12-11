@@ -4325,9 +4325,25 @@ namespace Server
 			return 0;
 		}
 
+		public int GetTotalForParent( TotalType type, IEntity parent )
+		{
+			return CountsContentsInParent( type, parent ) ? GetTotal( type ) : 0;
+		}
+
+		internal virtual int GetTotalForPlacement( TotalType type, Item movedItem, IEntity destination )
+		{
+			IEntity parent = this == movedItem ? destination : ParentEntity;
+			return CountsContentsInParent( type, parent, movedItem, destination ) ? GetTotal( type ) : 0;
+		}
+
+		protected virtual bool CountsContentsInParent( TotalType type, IEntity parent, Item movedItem = null, IEntity destination = null )
+		{
+			return true;
+		}
+
 		public virtual void UpdateTotal( Item sender, TotalType type, int delta )
 		{
-			if ( !IsVirtualItem )
+			if ( !IsVirtualItem && (sender == this || CountsContentsInParent( type, ParentEntity ?? HeldBy )) )
 			{
 				if ( m_Parent is Item )
 					( m_Parent as Item ).UpdateTotal( sender, type, delta );
@@ -6049,8 +6065,8 @@ namespace Server
 			if ( !item.IsVirtualItem )
 			{
 				UpdateTotal( item, TotalType.Gold, item.TotalGold );
-				UpdateTotal( item, TotalType.Items, item.TotalItems + 1 );
-				UpdateTotal( item, TotalType.Weight, item.TotalWeight + item.PileWeight );
+				UpdateTotal( item, TotalType.Items, item.GetTotalForParent( TotalType.Items, this ) + 1 );
+				UpdateTotal( item, TotalType.Weight, item.GetTotalForParent( TotalType.Weight, this ) + item.PileWeight );
 			}
 
 			item.Delta( ItemDelta.Update );
@@ -6480,8 +6496,8 @@ namespace Server
 				if ( !item.IsVirtualItem )
 				{
 					UpdateTotal( item, TotalType.Gold, -item.TotalGold );
-					UpdateTotal( item, TotalType.Items, -( item.TotalItems + 1 ) );
-					UpdateTotal( item, TotalType.Weight, -( item.TotalWeight + item.PileWeight ) );
+					UpdateTotal( item, TotalType.Items, -( item.GetTotalForParent( TotalType.Items, this ) + 1 ) );
+					UpdateTotal( item, TotalType.Weight, -( item.GetTotalForParent( TotalType.Weight, this ) + item.PileWeight ) );
 				}
 
 				item.Parent = null;
@@ -6768,6 +6784,10 @@ namespace Server
 				object oldParent = m_Parent;
 
 				m_Parent = value;
+
+				// Descendant totals can depend on whether the subtree is in a player's inventory.
+				if ( !World.Loading && this is Container && LookupItems() is List<Item> children && children.Count != 0 )
+					UpdateTotals();
 
 				if ( m_Map != null )
 				{
