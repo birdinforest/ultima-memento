@@ -3,6 +3,7 @@ using System.IO;
 using System.Globalization;
 using System.Diagnostics;
 using Server;
+using Server.Accounting;
 using Server.Commands;
 using System.Collections;
 using System.Collections.Generic;
@@ -144,7 +145,7 @@ namespace Server.Misc
 				Console.WriteLine( "Backup: copying save files..." );
 
 				// Copy files
-				CopyFile( rootOrigin, rootBackup, "Accounts/Accounts.xml" );
+				CopyFile( rootOrigin, rootBackup, Accounts.SaveRelativePath );
 
 				CopyFile( rootOrigin, rootBackup, "Items/Items.bin" );
 				CopyFile( rootOrigin, rootBackup, "Items/Items.idx" );

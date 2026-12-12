@@ -145,7 +145,7 @@ namespace Server.Misc
 				CreateDirectory( rootBackup, "Achievements/" );
 
 				// Copy files
-				CopyFile( rootOrigin, rootBackup, "Accounts/Accounts.xml" );
+				CopyFile( rootOrigin, rootBackup, Accounts.SaveRelativePath );
 
 				CopyFile( rootOrigin, rootBackup, "Items/Items.bin" );
 				CopyFile( rootOrigin, rootBackup, "Items/Items.idx" );

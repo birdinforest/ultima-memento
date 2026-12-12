@@ -675,6 +675,8 @@ namespace Server.Accounting
 {
 	public class Accounts
 	{
+		internal const string SaveRelativePath = "Accounts/accounts.xml";
+
 		private static Dictionary<string, IAccount> m_Accounts = new Dictionary<string, IAccount>();
 
 		public static void Configure()
@@ -721,7 +723,7 @@ namespace Server.Accounting
 		{
 			m_Accounts = new Dictionary<string, IAccount>( 32, StringComparer.OrdinalIgnoreCase );
 
-			string filePath = Path.Combine( "Saves/Accounts", "accounts.xml" );
+			string filePath = Path.Combine( "Saves", SaveRelativePath );
 
 			if ( !File.Exists( filePath ) )
 				return;
@@ -746,10 +748,8 @@ namespace Server.Accounting
 
 		public static void Save( WorldSaveEventArgs e )
 		{
-			if ( !Directory.Exists( "Saves/Accounts" ) )
-				Directory.CreateDirectory( "Saves/Accounts" );
-
-			string filePath = Path.Combine( "Saves/Accounts", "accounts.xml" );
+			string filePath = Path.Combine( "Saves", SaveRelativePath );
+			Directory.CreateDirectory( Path.GetDirectoryName( filePath ) );
 
 			using ( StreamWriter op = new StreamWriter( filePath ) )
 			{
