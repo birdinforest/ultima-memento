@@ -316,7 +316,16 @@ namespace Server.Gumps
 			else if ( info.ButtonID == 6 ){ InvokeCommand( "wealth", from ); }
 			else if ( info.ButtonID == 7 ){ InvokeCommand( "motd", from ); }
 			else if ( info.ButtonID == 8 ){ InvokeCommand( "corpse", from ); }
-			else if ( info.ButtonID == 9 ){ from.CloseGump( typeof( QuestsGump ) ); from.SendGump( new QuestsGump( from ) ); }
+			else if ( info.ButtonID == 9 )
+			{
+				if ( FrostAndEmber.Enabled )
+					from.ViewQuestLog();
+				else
+				{
+					from.CloseGump( typeof( QuestsGump ) );
+					from.SendGump( new QuestsGump( from ) );
+				}
+			}
 			else if ( info.ButtonID == 10 ){ InvokeCommand( "c", from ); }
 			else if ( info.ButtonID == 11 ){ Server.Misc.RegionMusic.MusicRegion( from, from.Region ); }
 			else if ( info.ButtonID == 12 ){ InvokeCommand( "music", from ); }
