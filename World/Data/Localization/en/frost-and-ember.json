@@ -1,4 +1,5 @@
 {
+  "fe.hq.sign.name": "Royal Expeditionary Society Headquarters",
   "fe.gm.stage": "Frost and Ember stage: {0}",
   "fe.gm.usage": "Usage: [FaEStage [0–26]",
   "fe.camp.adept": "a hooded adept",
@@ -74,7 +75,7 @@
   "fe.ledger.burned": "Frost and Ember: you burned the freight entry. Report to Corwin Sallow. Your quest journal has been updated.",
   "fe.journal.foreman": "Frost and Ember — The Excavation Landing\nThe quartermaster sent you to the foreman inside the cave.\nNext: Speak with the foreman.",
   "fe.journal.ledger": "Frost and Ember — The Freight Ledger\nThe foreman keeps a field copy of the sealed cargo entry.\nNext: Read the ledger on his desk.",
-  "fe.journal.ledger.copied": "Frost and Ember — The Freight Entry\nYou copied the suspicious entry.\nNext: Show it to Elira Fenwick in Britain.",
+  "fe.journal.ledger.copied": "Frost and Ember — The Freight Entry\nYou copied the suspicious entry.\nNext: Show it to Elira Fenwick upstairs at the Royal Expeditionary Society headquarters, west of Britain’s west gate.",
   "fe.journal.ledger.burned": "Frost and Ember — The Freight Entry\nYou burned the suspicious entry for Sallow.\nNext: Report to Corwin Sallow.",
   "fe.courier.name": "a captured cult courier",
   "fe.sallow.actor.name": "a quiet man",
@@ -97,7 +98,7 @@
   "fe.sallow.report": "You report the stockade and the excavation ledger to Sallow. He listens without surprise, accepts the destroyed entry as proof, and pushes a purse across the desk. “A thousand gold. You have earned it. Keep listening for what the Society does next.”",
   "fe.sallow.payment.choice": "Take the purse.",
   "fe.sallow.paid": "Frost and Ember: Sallow paid you 1,000 gold for the stockade and ledger. Your quest journal has been updated.",
-  "fe.journal.council.invited": "Frost and Ember — The Council Audience\\nElira arranged for you to meet Director Lucan Vale.\\nNext: Enter the Society council chamber and speak with Vale.",
+  "fe.journal.council.invited": "Frost and Ember — The Council Audience\nElira arranged for you to meet Director Lucan Vale.\nNext: Take the upper stairs at Society headquarters west of Britain’s west gate, then enter the council chamber and speak with Vale.",
   "fe.journal.council.held": "Frost and Ember — The Research Workshop\\nVale has permitted you to inspect the Society research workshop.\\nNext: Visit the workshop beyond the council chamber.",
   "fe.journal.sallow.paid": "Frost and Ember — Sallow’s Payment\\nSallow paid for the stockade and the ledger.\\nNext: Return to him for another lead.",
   "fe.council.entry.denied": "Speak with Elira Fenwick before entering the council area.",

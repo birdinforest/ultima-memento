@@ -53,7 +53,7 @@ namespace Server.Misc
                 FrostAndEmberAscension.SendMusic(player);
                 FrostAndEmberAchievements.Sync(player);
             });
-            EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(8), FrostAndEmberBritainOverlay.RetireLegacySpots);
+            EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(8), FrostAndEmberBritainOverlay.PlaceHeadquarters);
             EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(9), PlaceEncounters);
             EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(13), FrostAndEmberStockade.PlaceEncounter);
             EventSink.ServerStarted += () => Timer.DelayCall(TimeSpan.FromSeconds(13), FrostAndEmberExcavation.PlaceEncounter);
@@ -100,7 +100,7 @@ namespace Server.Misc
 
             WorldLayoutSetupState.RestoreAfterWorldBuild(() =>
             {
-                FrostAndEmberBritainOverlay.RetireLegacySpots();
+                FrostAndEmberBritainOverlay.PlaceHeadquarters();
                 PlaceEncounters();
                 FrostAndEmberStockade.PlaceEncounter();
                 FrostAndEmberStockade.ConvertCampSpawners();

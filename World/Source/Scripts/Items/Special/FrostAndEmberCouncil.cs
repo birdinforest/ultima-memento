@@ -15,14 +15,14 @@ namespace Server.Misc
     // The Crown's ledger report and audience are private to each character.
     public static class FrostAndEmberCouncil
     {
-        public static readonly Point3D EliraPost = new Point3D(3016, 1074, 45);
+        public static readonly Point3D EliraPost = FrostAndEmberBritainOverlay.HeadquartersPoint(3016, 1074, 45);
         public static readonly Point3D ValePost = new Point3D(7045, 3660, 0);
         public static readonly Point3D CouncilDoorPost = new Point3D(6976, 3648, 0);
         public static readonly Point3D CouncilArrival = new Point3D(7051, 3665, 0);
         public static readonly Point3D CouncilExitPost = new Point3D(7052, 3665, 0);
         public static readonly Point3D CouncilReturn = new Point3D(6977, 3648, 0);
         public static readonly Point3D StoreroomArrival = new Point3D(6978, 3655, 0);
-        public static readonly Point3D HqReturn = new Point3D(3021, 1081, 45);
+        public static readonly Point3D HqReturn = FrostAndEmberBritainOverlay.HeadquartersPoint(3021, 1081, 45);
 
         public static void PlaceEncounter()
         {
@@ -30,9 +30,6 @@ namespace Server.Misc
             string directory = TileMatrixPatch.FrostAndEmberDirectory;
             if (String.IsNullOrEmpty(directory) ||
                 !File.Exists(Path.Combine(directory, "fe-mapdifl1.mul"))) return;
-            WorldLayoutSetupState.EnsureOnce("fe-council-elira-v1",
-                () => World.Mobiles.Values.OfType<FrostAndEmberElira>().Any(m => !m.Deleted),
-                () => Place(new FrostAndEmberElira(), EliraPost, Direction.East));
             WorldLayoutSetupState.EnsureOnce("fe-council-vale-v1",
                 () => World.Mobiles.Values.OfType<FrostAndEmberVale>().Any(m => !m.Deleted),
                 () => Place(new FrostAndEmberVale(), ValePost, Direction.South));
@@ -42,18 +39,47 @@ namespace Server.Misc
             WorldLayoutSetupState.EnsureOnce("fe-council-exit-v1",
                 () => World.Items.Values.OfType<FrostAndEmberCouncilDoor>().Any(i => !i.Deleted && !i.Entry),
                 () => new FrostAndEmberCouncilDoor(false).MoveToWorld(CouncilExitPost, Map.Sosaria));
-            PlaceStair(new Point3D(3026, 1081, 65), StoreroomArrival);
-            PlaceStair(new Point3D(3026, 1082, 65), StoreroomArrival);
+            if (!FrostAndEmberBritainOverlay.HeadquartersLoaded) return;
+
+            Point3D originalPost = new Point3D(3016, 1074, 45);
+            Point3D previousWestPost = FrostAndEmberBritainOverlay.FirstWestPoint(3016, 1074, 45);
+            WorldLayoutSetupState.EnsureOnce("fe-council-elira-west-v2",
+                () => World.Mobiles.Values.OfType<FrostAndEmberElira>().Any(m => IsAtPost(m, EliraPost)),
+                () =>
+                {
+                    var elira = World.Mobiles.Values.OfType<FrostAndEmberElira>().FirstOrDefault(m =>
+                        IsAtPost(m, originalPost) || IsAtPost(m, previousWestPost));
+                    Place(elira ?? new FrostAndEmberElira(), EliraPost, Direction.East);
+                });
+            PlaceHeadquartersStair(3026, 1081, 65);
+            PlaceHeadquartersStair(3026, 1082, 65);
             PlaceStair(new Point3D(6977, 3655, 0), HqReturn);
             PlaceStair(new Point3D(6977, 3656, 0), HqReturn);
         }
 
-        private static void PlaceStair(Point3D source, Point3D target)
+        private static bool IsAtPost(FrostAndEmberElira elira, Point3D post)
         {
-            if (World.Items.Values.OfType<Teleporter>().Any(t => !t.Deleted && t.Parent == null &&
-                t.Map == Map.Sosaria && t.Location == source && t.MapDest == Map.Sosaria && t.PointDest == target))
-                return;
-            new FrostAndEmberCouncilStair(target).MoveToWorld(source, Map.Sosaria);
+            return !elira.Deleted && elira.Map == Map.Sosaria && (elira.Location == post || elira.Home == post);
+        }
+
+        private static void PlaceHeadquartersStair(int x, int y, int z)
+        {
+            PlaceStair(FrostAndEmberBritainOverlay.HeadquartersPoint(x, y, z), StoreroomArrival,
+                FrostAndEmberBritainOverlay.FirstWestPoint(x, y, z), new Point3D(x, y, z));
+        }
+
+        private static void PlaceStair(Point3D source, Point3D target, params Point3D[] previousSources)
+        {
+            var stairs = World.Items.Values.OfType<FrostAndEmberCouncilStair>().Where(t =>
+                !t.Deleted && t.Parent == null && t.Map == Map.Sosaria &&
+                (t.Location == source || previousSources.Contains(t.Location))).ToList();
+            var stair = stairs.FirstOrDefault(t => t.Location == source) ?? stairs.FirstOrDefault()
+                ?? new FrostAndEmberCouncilStair(target);
+            stair.PointDest = target;
+            if (stair.Map != Map.Sosaria || stair.Location != source)
+                stair.MoveToWorld(source, Map.Sosaria);
+            foreach (var duplicate in stairs.Where(t => t != stair))
+                duplicate.Delete();
         }
 
         private static void Place(BaseCreature actor, Point3D point, Direction facing)

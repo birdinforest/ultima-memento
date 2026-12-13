@@ -37,3 +37,16 @@
 - map1 差异包只存在 FE 服务器 worktree 的 Git 忽略目录 `World/Data/Files/FrostAndEmber/`，供隔离服和客户端数据副本使用。未发布到正式服或 Launcher。
 - Corwin Sallow 的地窖位于 FE 虚空室内区。隔离服仅在 FE map1 差异文件存在时布置他、帐篷活板门和返程梯子。阶段 3 冒烟测试通过。
 - 上表中的 Britain 和 Stonewall 动态布置需在同一份 FE 地图上实地检查并修正，再把 map1 差异包列入发布清单。
+
+
+## 西城门总部第二次迁址（2026-12-13）
+
+隔离服以远征生产存档副本检查 Sosaria 的房屋区域、multi 边界和门牌。第一次西迁区间 X2871–2899、Y1048–1078 与三处玩家房屋重叠。维持 Y 坐标时，向西 36 格刚好脱离最西侧的房屋。候选向西 41 格，在总部与最近的房屋之间留出 5 格，中心为 (2844,1063)，范围为 X2830–2858、Y1048–1078。
+
+`relocate-fe-britain-hq.py` 从原总部仍在湖边的五个 FE map1 差异文件重建补丁。此份源文件位于 `feat/fe-migration` worktree 的 `World/Data/Files/FrostAndEmber/map1/`。干净的 Expedition map1 和 tiledata 基线由相邻的 `fe-client-baseline-sha256.json` 校验。
+
+```sh
+python3 World/Source/Tools/relocate-fe-britain-hq.py "$expedition_data" "$fe_lakeside_overlay" "$new_overlay" --west 41
+```
+
+脚本把建筑庭院平移，只从总部实际占用格移除当地的树林静态物。五个输出文件同时用于服务端 FE 加载目录和 Launcher 的客户端数据更新。旧西城门址回到 Expedition 基线。逐格比较覆盖全部受影响区块，旧址和新址以外的地面及静态物保持原样。用 `--west 0` 生成的五个文件与第一次西迁的补丁完全一致。

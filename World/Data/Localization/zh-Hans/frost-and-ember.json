@@ -1,4 +1,5 @@
 {
+  "fe.hq.sign.name": "皇家远征学会总部",
   "fe.gm.stage": "霜与烬（Frost and Ember）阶段：{0}",
   "fe.gm.usage": "用法：[FaEStage [0–26]",
   "fe.camp.adept": "蒙面秘术师",
@@ -74,7 +75,7 @@
   "fe.ledger.burned": "霜与烬（Frost and Ember）：你烧毁了货运记录。回去向科温·萨洛（Corwin Sallow）报告。任务日志已更新。",
   "fe.journal.foreman": "霜与烬（Frost and Ember）·发掘营地登陆点\n军需官让你去洞里找工头。\n下一步：与工头交谈。",
   "fe.journal.ledger": "霜与烬（Frost and Ember）·货运簿\n工头在桌上的货运簿里保留了密封货物的现场记录。\n下一步：阅读货运簿。",
-  "fe.journal.ledger.copied": "霜与烬（Frost and Ember）·货运记录\n你抄下可疑的货运记录。\n下一步：去不列颠城交给埃莉拉·芬威克（Elira Fenwick）。",
+  "fe.journal.ledger.copied": "霜与烬（Frost and Ember）·货运记录\n你抄下可疑的货运记录。\n下一步：到不列颠西城门外的皇家远征学会总部，上楼把记录交给埃莉拉·芬威克（Elira Fenwick）。",
   "fe.journal.ledger.burned": "霜与烬（Frost and Ember）·货运记录\n你替萨洛烧掉了可疑记录。\n下一步：向科温·萨洛（Corwin Sallow）报告。",
   "fe.courier.name": "被俘的教徒信使",
   "fe.sallow.actor.name": "沉默的男人",
@@ -97,7 +98,7 @@
   "fe.sallow.report": "你向萨洛汇报强盗寨和发掘账本。他并不惊讶，确认账目已经销毁后，把一袋金币推过桌面。“一千金币。你挣到了。继续留意协会下一步的动静。”",
   "fe.sallow.payment.choice": "收下金币。",
   "fe.sallow.paid": "霜与烬：萨洛为强盗寨与账本支付了 1,000 金币。任务日志已更新。",
-  "fe.journal.council.invited": "霜与烬——议事厅会面\\n埃莉拉安排你与卢坎·维尔主管会面。\\n下一步：进入协会的议事厅与维尔交谈。",
+  "fe.journal.council.invited": "霜与烬——议事厅会面\n埃莉拉安排你与卢坎·维尔主管会面。\n下一步：到不列颠西城门外的皇家远征学会总部，从上层楼梯进入议事厅区域，与维尔交谈。",
   "fe.journal.council.held": "霜与烬——研究工坊\\n维尔允许你查看协会的研究工坊。\\n下一步：前往议事厅后方的工坊。",
   "fe.journal.sallow.paid": "霜与烬——萨洛的报酬\\n萨洛为强盗寨和账本支付了报酬。\\n下一步：向他打听新的线索。",
   "fe.council.entry.denied": "进入议事厅前，先与埃莉拉·芬威克交谈。",
