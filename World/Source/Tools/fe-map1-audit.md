@@ -50,3 +50,5 @@ python3 World/Source/Tools/relocate-fe-britain-hq.py "$expedition_data" "$fe_lak
 ```
 
 脚本把建筑庭院平移，只从总部实际占用格移除当地的树林静态物。五个输出文件同时用于服务端 FE 加载目录和 Launcher 的客户端数据更新。旧西城门址回到 Expedition 基线。逐格比较覆盖全部受影响区块，旧址和新址以外的地面及静态物保持原样。用 `--west 0` 生成的五个文件与第一次西迁的补丁完全一致。
+
+Windows 验收使用 Ultima Expedition 5.31.2.1（TazUO `c5c0ce90a`）和 Launcher `ba6aadb9`。R2 发行清单记录五个 `Data Files/fe-*1.mul` 的 SHA-256。部署时将这五个相同字节的文件放入服务端的 `UO_FE_MAP_PATCH_DIRECTORY`，并由 Launcher 安装到客户端的数据目录。 [Windows 发行清单](https://pub-ffad3de23a3b4488a89e17a5df7e638c.r2.dev/fe-windows-20261213-hq/manifest.json)。
