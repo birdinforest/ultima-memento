@@ -2341,7 +2341,19 @@ namespace Server.Mobiles
 			m_NoRecursion = false;
 		}
 
-		public override void OnDamage( int amount, Mobile from, bool willKill )
+		public override void OnCured(Mobile from, Poison oldPoison)
+        {
+            base.OnCured(from,oldPoison);
+            if (oldPoison!=null) Server.Items.Stillheart.Healing(from,this,1,true);
+        }
+
+        public override void OnHeal(ref int amount, Mobile from)
+        {
+            base.OnHeal(ref amount,from);
+            Server.Items.Stillheart.Healing(from,this,amount);
+        }
+
+        public override void OnDamage( int amount, Mobile from, bool willKill )
 		{
 			int disruptThreshold;
 

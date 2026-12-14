@@ -66,6 +66,11 @@ namespace Server.Gumps
 
             Server.Engines.QuestJournal.QuestJournal.AddSnapshot(this, player, leads, discoveries);
 
+            if (Server.Items.Stillheart.HasRecord(player))
+            {
+                AddButton(395, 466, 4005, 4007, 27102, GumpButtonType.Reply, 0);
+                AddHtml(435, 466, 155, 24, Color("#EBCB8A", Escape(Server.Items.Stillheart.Text(player, "rewards"))), false, false);
+            }
             if (active.Length > 0)
             {
                 AddButton(26, 466, 0x26B0, 0x26B1, ManageButton, GumpButtonType.Reply, 0);
@@ -100,6 +105,7 @@ namespace Server.Gumps
                 return;
             if (info.ButtonID == Server.Engines.QuestJournal.QuestJournal.SubscribeButton)
                 Server.Engines.QuestJournal.QuestJournal.Subscribe(sender, player);
+            else if (info.ButtonID == 27102) Server.Items.Stillheart.Record(player);
             else if (info.ButtonID == ManageButton && player.Alive)
                 player.SendGump(new QuestLogGump(player));
         }

@@ -53,6 +53,7 @@ namespace Server.Misc
             if (!BritishApplies(actor, player) || !FrostAndEmberStageThree.CanTalk(actor, player)) return false;
             FrostAndEmberAscension.RecoverLostShard(player);
             RecoverUnclaimedOathsunder(player);
+            FrostAndEmberMedallion.TryAward(player);
             if (player.Quests.FrostAndEmberStage == FrostAndEmber.JarthisDefeated)
                 RecoverJournal(player);
             player.CloseGump(typeof(FrostAndEmberEpilogueGump));
@@ -71,17 +72,19 @@ namespace Server.Misc
                 if (player.Quests.FrostAndEmberStage == FrostAndEmber.JarthisDefeated) RecoverJournal(player);
             }
             player.CloseGump(typeof(FrostAndEmberEpilogueGump));
+            FrostAndEmberMedallion.TryAward(player);
             player.SendGump(new FrostAndEmberEpilogueGump(fence, player));
             return true;
         }
         public static bool RecoverUnclaimedOathsunder(PlayerMobile player)
         {
-            if (player == null || player.Quests == null || !player.Quests.FrostAndEmberShardAwarded ||
-                player.Quests.FrostAndEmberOathsunderClaimed || player.Quests.FrostAndEmberStage < FrostAndEmber.JarthisJournalTaken ||
+            if (player == null || player.Quests == null || !Stillheart.HasRecord(player) ||
+                player.Quests.FrostAndEmberOathsunderClaimed ||
                 player.Backpack == null) return false;
             var blade = new FrostAndEmberOathsunder();
             if (!player.Backpack.TryDropItem(player, blade, false)) { blade.Delete(); return false; }
             player.Quests.FrostAndEmberOathsunderClaimed = true;
+            Stillheart.BladeReceived(player);
             player.SendMessage(0x53D, StringCatalog.ResolveByKey(player.Account, "fe.reward.oathsunder.received"));
             return true;
         }
@@ -176,8 +179,10 @@ namespace Server.Misc
                 }
             }
             else player.Quests.FrostAndEmberVindicator = true;
+            FrostAndEmberMedallion.TryAward(player);
             FrostAndEmberAchievements.Sync(player);
             player.RefreshSkillCap();
+            if (firstCompletion) Stillheart.FirstEnding(player);
             if (firstCompletion)
                 player.SendMessage(0x59, StringCatalog.ResolveByKey(player.Account, "fe.epilogue.skill.cap"));
             foreach (var item in World.Items.Values.Where(i => !i.Deleted &&

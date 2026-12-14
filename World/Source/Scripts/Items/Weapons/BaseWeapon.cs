@@ -1681,6 +1681,10 @@ namespace Server.Items
 			bool ignoreArmor = ( a is ArmorIgnore || (move != null && move.IgnoreArmor( attacker, defender )) || (BladeWeaving && weaponA is ArmorIgnore ));
 
 			damageGiven = AOS.Damage( defender, attacker, damage, ignoreArmor, phys, fire, cold, pois, nrgy, chaos, direct, false, this is BaseRanged, false );
+            if (this is FrostAndEmberOathsunder && damageGiven > 0 && Server.Misc.FrostAndEmber.Enabled &&
+                Stillheart.CombatSource(attacker as PlayerMobile) != 1)
+                Stillheart.Visual(defender, 1, false, Stillheart.Pulse.Impact);
+            Stillheart.Attack(attacker,defender,damageGiven,this is BaseRanged,false);
 
 			double propertyBonus = ( move == null ) ? 1.0 : move.GetPropertyBonus( attacker );
 
@@ -1710,7 +1714,11 @@ namespace Server.Items
 				attacker.Mana += AOS.Scale( damageGiven, manaLeech );
 
 			if ( lifeLeech != 0 || stamLeech != 0 || manaLeech != 0 )
-				attacker.PlaySound( 0x44D );
+			{
+                attacker.PlaySound( 0x44D );
+                if (this is FrostAndEmberOathsunder && Server.Misc.FrostAndEmber.Enabled)
+                    Stillheart.Visual(attacker, 1, false, Stillheart.Pulse.Link);
+            }
 
 			int ruin = 10 + (int)Density; // chance to lower durability
 			bool acidic = false;
@@ -2089,7 +2097,10 @@ namespace Server.Items
 			if ( HitLower.ApplyDefense( defender ) )
 			{
 				defender.PlaySound( 0x28E );
-				Effects.SendTargetEffect( defender, 0x37BE, 1, 4, 0x23, 3 );
+				if (this is FrostAndEmberOathsunder && Server.Misc.FrostAndEmber.Enabled)
+                    Stillheart.Visual(defender, 1, true, Stillheart.Pulse.Burst);
+                else
+                    Effects.SendTargetEffect( defender, 0x37BE, 1, 4, 0x23, 3 );
 			}
 		}
 
@@ -2127,7 +2138,10 @@ namespace Server.Items
 					continue;
 
 				from.DoHarmful( m, true );
-				m.FixedEffect( 0x3779, 1, 15, hue, 0 );
+				if (this is FrostAndEmberOathsunder && Server.Misc.FrostAndEmber.Enabled)
+                    Stillheart.Visual(m, 1, false, Stillheart.Pulse.Burst);
+                else
+                    m.FixedEffect( 0x3779, 1, 15, hue, 0 );
 				AOS.Damage( m, from, (int)(GetBaseDamage( from ) * scalar), phys, fire, cold, pois, nrgy );
 			}
 		}

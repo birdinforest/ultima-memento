@@ -736,7 +736,18 @@ namespace Server.Engines.Craft
 
 			int index = 0;
 
-			// Consume ALL
+			bool salvaged = false;
+            if (isFailure && consumeType == ConsumeType.All && Server.Items.Stillheart.HasSeal(from))
+            {
+                for (int i = 0; i < amounts.Length; i++)
+                {
+                    if (amounts[i] < 2 || types[i].Length != 1 || types[i][0] != typeof(IronIngot)) continue;
+                    if (Utility.Random(5) == 0) { amounts[i]--; salvaged = true; }
+                    break;
+                }
+            }
+
+            // Consume ALL
 			if ( consumeType == ConsumeType.All )
 			{
 				m_ResHue = 0; m_ResAmount = 0; m_System = craftSystem;
@@ -747,6 +758,7 @@ namespace Server.Engines.Craft
 					index = ourPack.ConsumeTotalGrouped( types, amounts, true, new OnItemConsumed( OnResourceConsumed ), new CheckItemGroup( CheckHueGrouping ) );
 
 				resHue = m_ResHue;
+                if (salvaged && index == -1) Server.Items.Stillheart.Visual(from, 6, false, Server.Items.Stillheart.Pulse.Salvage);
 			}
 
 			// Consume Half ( for use all resource craft type )
@@ -1155,7 +1167,7 @@ namespace Server.Engines.Craft
 					return;
 				}
 
-				tool.UsesRemaining--;
+				if (!Server.Items.Stillheart.Craft(from,tool)) tool.UsesRemaining--;
 
 				var gloves = from.FindItemOnLayer(Layer.OneHanded) as AncientCraftingGloves;
 				if (gloves != null)

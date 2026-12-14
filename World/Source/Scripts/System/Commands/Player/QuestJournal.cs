@@ -47,6 +47,10 @@ namespace Server.Engines.QuestJournal
             if (story != null)
                 rows.Add(story);
 
+            if (Server.Items.Stillheart.HasRecord(player))
+                rows.Insert(0, new Entry("stillheart", Server.Items.Stillheart.Text(player, "rewards"),
+                    Server.Items.Stillheart.Summary(player), Server.Items.Stillheart.Text(player, "rules")));
+
             var questContext = MLQuestSystem.GetContext(player);
             if (questContext != null)
             {
@@ -74,7 +78,7 @@ namespace Server.Engines.QuestJournal
             AddContract(rows, player, "StandardQuest", "Seeking Brave Adventurers", StandardQuestFunctions.QuestStatus);
             AddContract(rows, player, "FishingQuest", "Fishing Delivery", FishingQuestFunctions.QuestStatus);
             AddContract(rows, player, "AssassinQuest", "Assassination Contract", AssassinFunctions.QuestStatus);
-            bool canManage = rows.Exists(r => r.Id != "fe");
+            bool canManage = rows.Exists(r => r.Id != "fe" && r.Id != "stillheart");
             AddRecord(rows, player, "leads", leads);
             AddRecord(rows, player, "discoveries", discoveries);
 

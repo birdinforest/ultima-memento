@@ -800,8 +800,8 @@ namespace Server.Spells
 				WeightOverloading.DFA = dfa;
 
 				int damageGiven = AOS.Damage( target, from, iDamage, phys, fire, cold, pois, nrgy );
-
-				WeightOverloading.DFA = DFAlgorithm.Standard;
+                WeightOverloading.DFA = DFAlgorithm.Standard;
+                Server.Items.Stillheart.SpellHit(spell,from,target,damageGiven);
 			}
 			else
 			{
@@ -917,8 +917,8 @@ namespace Server.Spells
 				WeightOverloading.DFA = m_DFA;
 
 				int damageGiven = AOS.Damage( m_Target, m_From, m_Damage, m_Phys, m_Fire, m_Cold, m_Pois, m_Nrgy );
-
-				WeightOverloading.DFA = DFAlgorithm.Standard;
+                WeightOverloading.DFA = DFAlgorithm.Standard;
+                Server.Items.Stillheart.SpellHit(m_Spell,m_From,m_Target,damageGiven);
 
 				if( m_Target is BaseCreature && m_From != null )
 				{

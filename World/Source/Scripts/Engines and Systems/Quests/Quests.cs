@@ -32,6 +32,11 @@ namespace Server.Items
 
             string action = e.Arguments[0];
             string id = e.Arguments[1];
+            if (action == "open" && id == "stillheart")
+            {
+                Stillheart.Record(player);
+                return;
+            }
             if (id.StartsWith("ml.", System.StringComparison.Ordinal))
             {
                 int index;

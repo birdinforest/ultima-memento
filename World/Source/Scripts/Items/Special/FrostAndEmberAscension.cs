@@ -30,6 +30,14 @@ namespace Server.Misc
         private static readonly TimeSpan IntroLength = TimeSpan.FromSeconds(106.311);
 
         public static bool Warning => _sealAt != DateTime.MinValue;
+        private static readonly Dictionary<PlayerMobile,HashSet<PlayerMobile>> Helpers = new Dictionary<PlayerMobile,HashSet<PlayerMobile>>();
+        public static void Support(PlayerMobile healer,PlayerMobile ally)
+        {
+            if (!Active || !Fighters.Contains(healer) || !Fighters.Contains(ally) ||
+                !FrostAndEmberWorks.InSanctum(healer.Map,healer.Location)) return;
+            if(!Helpers.ContainsKey(ally)) Helpers[ally]=new HashSet<PlayerMobile>();
+            Helpers[ally].Add(healer);
+        }
         public static bool Active => _fightAt != DateTime.MinValue;
         public static bool Victory => _victoryUntil != DateTime.MinValue;
         public static bool Sealed => Active || Victory;
@@ -193,7 +201,8 @@ namespace Server.Misc
                 if (Fighters.Count == 0) { _engager = null; return; }
                 _fightAt = _lastDamage = now;
                 _emptyAt = DateTime.MinValue;
-                _boss.Dormant = false;
+                Helpers.Clear();
+            _boss.Dormant = false;
                 if (_engager != null && Fighters.Contains(_engager)) _boss.Combatant = _engager;
                 _engager = null;
                 StartFightMusic();
@@ -237,7 +246,11 @@ namespace Server.Misc
         {
             var awarded = new List<PlayerMobile>();
             if (!Active || boss == null || boss != _boss) return awarded;
-            foreach (var player in FrostAndEmberCoast.Contributors(boss))
+            var contributors = FrostAndEmberCoast.Contributors(boss);
+            foreach (var ally in contributors.ToArray())
+                if(Helpers.ContainsKey(ally)) contributors.AddRange(Helpers[ally]);
+            Helpers.Clear();
+            foreach (var player in contributors.Distinct())
             {
                 if (player == null || player.Deleted || player.AccessLevel > AccessLevel.Player ||
                     player.Quests == null || player.Quests.FrostAndEmberStage != FrostAndEmber.JarthisJournalTaken ||
@@ -251,9 +264,10 @@ namespace Server.Misc
                     if (player.Backpack != null && player.Backpack.TryDropItem(player, blade, false))
                     {
                         player.Quests.FrostAndEmberOathsunderClaimed = true;
+                        Stillheart.BladeReceived(player);
                         player.SendMessage(0x53D, StringCatalog.ResolveByKey(player.Account, "fe.reward.oathsunder.received"));
                     }
-                    else blade.Delete();
+                    else { blade.Delete(); player.SendMessage(Stillheart.Text(player,"bladeFull")); }
                 }
                 awarded.Add(player);
             }

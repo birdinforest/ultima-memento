@@ -1,3 +1,4 @@
+using System;
 using Server.Engines.QuestJournal;
 using Server.Misc;
 
@@ -43,6 +44,22 @@ namespace Server.Mobiles
 		}
 			if (version >= 5)
 				_frostAndEmberDiscoveries = (FrostAndEmberDiscovery)reader.ReadInt();
+            if (version >= 6)
+            {
+                FrostAndEmberMedallionClaimed = reader.ReadBool();
+                FrostwardExpiresUtc = reader.ReadDateTime();
+                FrostwardReadyUtc = reader.ReadDateTime();
+            }
+            if (version >= 7)
+            {
+                Resonance = reader.ReadInt();
+                Relic = reader.ReadItem();
+                LastChoice = reader.ReadDateTime();
+            }
+            if (version >= 8) TrialUntil = reader.ReadDateTime();
+            // Former sword users have never selected a separate relic. Reclaim unused trial clocks.
+            if (Resonance == 1) Resonance = 0;
+            if (Resonance == 0) TrialUntil = LastChoice = DateTime.MinValue;
 		}
 
 		[CommandProperty(AccessLevel.GameMaster)]
@@ -138,9 +155,17 @@ namespace Server.Mobiles
 		public bool FrostAndEmberLedgerTitle { get; set; }
 		public bool FrostAndEmberSocietyPaymentClaimed { get; set; }
 
-		public void Serialize(GenericWriter writer)
+        public bool FrostAndEmberMedallionClaimed { get; set; }
+        public DateTime FrostwardExpiresUtc { get; set; }
+        public DateTime FrostwardReadyUtc { get; set; }
+
+		public int Resonance;
+        public Item Relic;
+        public DateTime LastChoice;
+        public DateTime TrialUntil;
+        public void Serialize(GenericWriter writer)
 		{
-			writer.Write(5);
+			writer.Write(8);
 
 			writer.Write(AssassinQuest);
 			writer.Write(BardsTaleQuest);
@@ -159,6 +184,13 @@ namespace Server.Mobiles
 			writer.Write(FrostAndEmberLedgerTitle);
 			writer.Write(FrostAndEmberSocietyPaymentClaimed);
 			writer.Write((int)_frostAndEmberDiscoveries);
+            writer.Write(FrostAndEmberMedallionClaimed);
+            writer.Write(FrostwardExpiresUtc);
+            writer.Write(FrostwardReadyUtc);
+            writer.Write(Resonance);
+            writer.Write(Relic);
+            writer.Write(LastChoice);
+            writer.Write(TrialUntil);
 		}
 	}
 }
