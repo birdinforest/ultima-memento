@@ -50,6 +50,9 @@ namespace Server.Items
             int minutes = (int)Math.Ceiling(left.TotalMinutes);
             return String.Format("{0:00}:{1:00}", minutes / 60, minutes % 60);
         }
+        // The 4005 artwork has transparent padding above the visible arrow.
+        private const int ArrowCenterY = 12;
+        private static readonly int[] IconSizes = { 48, 38, 30, 24, 26, 24 };
         private static void Icon(Gump g, PlayerMobile p, int x, int y, int id, bool basic)
         {
             g.AddItem(x, y, Sword + id - 1);
@@ -108,9 +111,17 @@ namespace Server.Items
             p.CloseGump(typeof(Choice));
             p.SendGump(new Choice(p, 0));
         }
+        // FEUI is a hint for the Expedition client. Keep the payload standard UO HTML.
+        private static void StyledText(Gump g, int x, int y, int width, int height,
+            string role, string text, string color, bool scroll = false)
+        {
+            string html = "<FEUI role=" + role + "><BASEFONT COLOR=" + color + ">" +
+                FrostAndEmber.FormatHtml(text) + "</BASEFONT>";
+            g.AddHtml(x, y, width, height, html, scroll, scroll, false);
+        }
+
         private sealed class Choice : Gump
         {
-            static readonly int[] Sizes = { 48, 38, 30, 24, 26, 24 };
             readonly PlayerMobile owner;
             readonly int selected;
             readonly bool canConfirm;
@@ -125,33 +136,37 @@ namespace Server.Items
                 bool trial = now < q.TrialUntil;
                 bool first = q.Resonance == 0;
                 AddBackground(0, 0, 600, 614, 9200);
-                AddLabel(22, 15, 1152, Text(p, first ? "first" : "title"));
-                AddLabel(323, 15, 1152, trial ? Text(p, "trial") + Clock(q.TrialUntil - now) :
-                    ready ? Text(p, "ready") : Text(p, "remaining") + Clock(left));
+                const string ink = "#211B16", heading = "#1B1209";
+                StyledText(this, 22, 11, 289, 30, "title", Text(p, first ? "first" : "title"), heading);
+                StyledText(this, 323, 14, 255, 24, "name", trial ? Text(p, "trial") + Clock(q.TrialUntil - now) :
+                    ready ? Text(p, "ready") : Text(p, "remaining") + Clock(left), heading);
                 string intro = Text(p, trial ? "trialInfo" : first && q.TrialUntil == DateTime.MinValue ? "legacy" : "normal");
-                AddHtml(22, 47, 555, 73, FrostAndEmber.FormatHtml(intro), true, true);
+                StyledText(this, 22, 46, 556, 78, "note", intro, ink, true);
+                const int rowHeight = 50, textHeight = 44;
                 for (int i = 2; i <= 6; i++)
                 {
-                    int y = 125 + (i - 2) * 50;
-                    int size = Sizes[i - 1];
-                    Icon(this, p, 44 - size / 2, y + 25 - size / 2, i, false);
-                    AddButton(78, y + 12, 4005, 4007, i, GumpButtonType.Reply, 0);
-                    AddHtml(116, y + 6, 439, 44, FrostAndEmber.FormatHtml(Text(p, i.ToString())), false, false);
-                    if (q.Resonance == i) AddLabel(560, y + 7, 68, "*");
+                    int center = 125 + (i - 2) * rowHeight + rowHeight / 2;
+                    int size = IconSizes[i - 1];
+                    Icon(this, p, 44 - size / 2, center - size / 2, i, false);
+                    AddButton(76, center - ArrowCenterY, 4005, 4007, i, GumpButtonType.Reply, 0);
+                    StyledText(this, 110, center - textHeight / 2, 136, textHeight, "name", Text(p, "name" + i), heading);
+                    StyledText(this, 251, center - textHeight / 2, 307, textHeight, "note", Text(p, i.ToString()), ink);
+                    if (q.Resonance == i) StyledText(this, 560, center - 12, 18, 24, "name", "*", "#164518");
                 }
-                AddHtml(22, 380, 555, 46, FrostAndEmber.FormatHtml(Text(p, "priority")), false, false);
+                StyledText(this, 22, 380, 556, 44, "note", Text(p, "priority"), ink);
                 string description = choice == 0 ? Text(p, "rules") :
                     Text(p, "cycle" + choice) + "\n" + Text(p, "detail" + choice);
-                AddHtml(22, 429, 555, 91, FrostAndEmber.FormatHtml(description), true, true);
-                AddHtml(22, 526, 555, 40, FrostAndEmber.FormatHtml(Text(p, "returnHint")), false, false);
+                StyledText(this, 22, 429, 556, 91, "note", description, ink, true);
+                StyledText(this, 22, 525, 556, 42, "note", Text(p, "returnHint"), ink);
+                const int footerCenter = 580;
                 canConfirm = choice > 0 && ready && !Active(q, choice);
                 if (canConfirm)
                 {
-                    AddButton(24, 571, 4005, 4007, 7, GumpButtonType.Reply, 0);
-                    AddLabel(65, 571, 1152, Text(p, "confirm") + " " + Text(p, "name" + choice));
+                    AddButton(24, footerCenter - ArrowCenterY, 4005, 4007, 7, GumpButtonType.Reply, 0);
+                    StyledText(this, 58, footerCenter - 12, 350, 24, "button", Text(p, "confirm") + " " + Text(p, "name" + choice), heading);
                 }
-                AddButton(415, 571, 4005, 4007, 8, GumpButtonType.Reply, 0);
-                AddLabel(455, 571, 1152, Text(p, "guide"));
+                AddButton(415, footerCenter - ArrowCenterY, 4005, 4007, 8, GumpButtonType.Reply, 0);
+                StyledText(this, 449, footerCenter - 12, 129, 24, "button", Text(p, "guide"), heading);
             }
             public override void OnResponse(NetState sender, RelayInfo info)
             {

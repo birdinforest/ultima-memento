@@ -91,41 +91,63 @@ namespace Server.Items
         }
         private sealed class Rewards : Panel
         {
-            internal Rewards(PlayerMobile p) : base(p,520)
+            private const int Left = 28, Right = 536, NameX = 92, ActionX = 376;
+            private const string Gold = "#EACB89", Cyan = "#8DD5D8", Body = "#E8E2D1";
+
+            private void ActionButton(int x, int centerY, int id, string key)
+            {
+                AddButton(x, centerY - ArrowCenterY, 4005, 4007, id, GumpButtonType.Reply, 0);
+                int textX = x + 34; // 26px arrow and 8px gutter
+                StyledText(this, textX, centerY - 12, Math.Min(126, Right - textX), 24, "button", T(key), Gold);
+            }
+
+            private void RewardName(int centerY, string text)
+            {
+                StyledText(this, NameX, centerY - 12, ActionX - NameX - 8, 24, "name", text, Gold);
+            }
+
+            internal Rewards(PlayerMobile p) : base(p, 520)
             {
                 var q = p.Quests;
                 bool done = Eligible(p);
-                Line(28,25,510,26,T("rewards"),"#F0D391");
-                Line(28,57,510,32,T(q.FrostAndEmberVindicator ? "crownYes" : "crownNo") + "     " +
-                    T(q.FrostAndEmberLedgerTitle ? "guildYes" : "guildNo"),"#91DDEB");
-                AddImageTiled(28,93,505,2,0xA40);
-                Icon(this,p,30,108,1,!done);
-                Line(95,108,280,50,T(!q.FrostAndEmberOathsunderClaimed ? "bladePending" : done ? "awake" : "bladeTitle"));
-                Button(376,111,1,q.FrostAndEmberOathsunderClaimed ? "view" : "collect");
-                Line(29,170,505,36,T(done ? "skill" : "finish"));
-                AddImageTiled(28,209,505,2,0xA40);
+                StyledText(this, Left, 23, Right - Left, 30, "title", T("rewards"), Gold);
+                StyledText(this, Left, 57, 232, 24, "body", T(q.FrostAndEmberVindicator ? "crownYes" : "crownNo"), Cyan);
+                StyledText(this, 282, 57, 254, 24, "body", T(q.FrostAndEmberLedgerTitle ? "guildYes" : "guildNo"), Cyan);
+                AddImageTiled(Left, 91, Right - Left, 2, 0xA40);
+
+                Icon(this, p, Left, 107, 1, !done);
+                RewardName(119, T(!q.FrostAndEmberOathsunderClaimed ? "bladePending" : done ? "awake" : "bladeTitle"));
+                ActionButton(ActionX, 119, 1, q.FrostAndEmberOathsunderClaimed ? "view" : "collect");
+                StyledText(this, NameX, 136, Right - NameX, 46, "body", T(done ? "skill" : "finish"), Body);
+                AddImageTiled(Left, 193, Right - Left, 2, 0xA40);
+
                 if (done)
                 {
                     int id = q.Resonance;
-                    if (id >= 2 && id <= 6) Icon(this,p,33,229,id,false);
-                    Line(95,225,275,26,id == 0 ? T("pendingChoice") : T("name"+id),"#F0D391");
+                    if (id >= 2 && id <= 6)
+                    {
+                        int size = IconSizes[id - 1];
+                        Icon(this, p, Left + 24 - size / 2, 236 - size / 2, id, false);
+                    }
+                    RewardName(222, id == 0 ? T("pendingChoice") : T("name" + id));
                     var now = DateTime.UtcNow;
-                    var wait = Remaining(q,now);
-                    Line(95,253,440,32,id == 0 ? T("unstarted") : now < q.TrialUntil ?
-                        T("trial")+Clock(q.TrialUntil-now) : wait > TimeSpan.Zero ? T("remaining")+Clock(wait) : T("ready"));
-                    Button(376,223,2,id == 0 ? "pick" : "change");
+                    var wait = Remaining(q, now);
+                    StyledText(this, NameX, 239, Right - NameX, 24, "body", id == 0 ? T("unstarted") : now < q.TrialUntil ?
+                        T("trial") + Clock(q.TrialUntil - now) : wait > TimeSpan.Zero ? T("remaining") + Clock(wait) : T("ready"), Body);
+                    ActionButton(ActionX, 222, 2, id == 0 ? "pick" : "change");
                 }
-                else Line(30,231,494,52,T("locked"));
-                Line(30,291,505,54,T("priority"),"#91DDEB");
-                AddImageTiled(28,347,505,2,0xA40);
-                MedalIcon(this,p,31,360);
-                Line(95,362,275,28,T("medal"),"#F0D391");
+                else StyledText(this, NameX, 212, Right - NameX, 46, "body", T("locked"), Body);
+                StyledText(this, Left, 277, Right - Left, 44, "note", T("priority"), Cyan);
+                AddImageTiled(Left, 333, Right - Left, 2, 0xA40);
+
+                MedalIcon(this, p, Left, 350);
+                RewardName(362, T("medal"));
                 bool medal = q.FrostAndEmberMedallionClaimed;
-                if (Both(p)) Button(376,360,3,medal ? "view" : "collect");
-                Line(95,393,435,56,medal ? WardStatus(p) : T(Both(p) ? "pending" : "needBoth"));
-                if (Both(p)) Line(30,441,500,32,T("dual"),"#F0D391");
-                Button(30,475,4,"refresh");
-                Button(420,475,0,"ok");
+                if (Both(p)) ActionButton(ActionX, 362, 3, medal ? "view" : "collect");
+                StyledText(this, NameX, 379, Right - NameX, 24, "body", medal ? WardStatus(p) : T(Both(p) ? "pending" : "needBoth"), Body);
+                if (Both(p)) StyledText(this, Left, 420, Right - Left, 24, "body", T("dual"), Gold);
+                ActionButton(Left, 482, 4, "refresh");
+                ActionButton(420, 482, 0, "ok");
             }
             public override void OnResponse(NetState sender, RelayInfo info)
             {
