@@ -353,10 +353,10 @@ namespace Server.Misc
                 Zone zone = FindBlockedZone(player, player.Map, player.Location);
                 if (zone != null)
                 {
-                    // Relocation also refreshes nearby items.
+                    // A short move refreshes only newly visible items. Markers in both
+                    // ranges were withheld at login and must also be sent below.
                     player.MoveToWorld(zone.Outside, zone.Map);
                     SendUpdateMessage(player, zone.DenialKey);
-                    return;
                 }
 
                 if (!NeedsMapAccess(player, player.Map))
