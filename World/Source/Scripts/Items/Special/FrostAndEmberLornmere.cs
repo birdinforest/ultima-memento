@@ -140,7 +140,8 @@ namespace Server.Items
         public override bool Decays => false;
         public override void OnDoubleClick(Mobile from)
         {
-            if (_inscription && from != null && from.Map == Map && from.InRange(Location, 3))
+            if (_inscription && from != null && from.Map == Map && from.InRange(Location, 3) &&
+                FrostAndEmberLegacyAccess.CheckEntry(from as PlayerMobile, Map, Location))
             {
                 FrostAndEmberJournal.Record(from as PlayerMobile, FrostAndEmberDiscovery.Memorial);
                 from.SendMessage(StringCatalog.ResolveByKey(from.Account, "fe.lornmere.memorial.inscription"));

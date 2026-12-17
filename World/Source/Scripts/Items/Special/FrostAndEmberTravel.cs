@@ -25,6 +25,9 @@ namespace Server.Misc
         {
             if (type != TravelCheckType.RecallTo && type != TravelCheckType.GateTo &&
                 type != TravelCheckType.TeleportTo && type != TravelCheckType.Mark) return false;
+            if (FrostAndEmberLegacyAccess.Blocks(caster as Server.Mobiles.PlayerMobile, map, destination))
+                return true;
+
             Area area = AreaAt(map, destination);
             if (area == Area.None || caster != null && caster.AccessLevel >= AccessLevel.GameMaster) return false;
             return type != TravelCheckType.TeleportTo || caster == null || caster.Map != map ||
@@ -32,8 +35,10 @@ namespace Server.Misc
         }
         public static bool MayUseLink(Mobile traveller, Map destinationMap, Point3D destination)
         {
-            if (!FrostAndEmber.Enabled || traveller == null || !(traveller is Server.Mobiles.PlayerMobile) ||
-                traveller.AccessLevel >= AccessLevel.GameMaster) return true;
+            if (!FrostAndEmber.Enabled || !(traveller is Server.Mobiles.PlayerMobile)) return true;
+            if (!FrostAndEmberLegacyAccess.CheckEntry((Server.Mobiles.PlayerMobile)traveller, destinationMap, destination))
+                return false;
+            if (traveller.AccessLevel >= AccessLevel.GameMaster) return true;
             Area area = AreaAt(destinationMap, destination);
             if (area == Area.None) return true;
             if (area == Area.Council && FrostAndEmberCouncil.InResearchAnnex(destination) &&

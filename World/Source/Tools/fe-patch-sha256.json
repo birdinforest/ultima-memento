@@ -1,0 +1,14 @@
+{
+  "fe-mapdif1.mul": "bb36d472cda5902d5c86dbf219951a16dbee61cb4463ecfe3dfa7d0a82adce40",
+  "fe-mapdif3.mul": "50a7c72b154e0d0d6e943117b640f0a9e10dc117c64ee273e8b8a83918e381d0",
+  "fe-mapdifl1.mul": "bbce51bb2a06063a8d1cabf0a7af6e79bbc14bb5c1a123578a60bdcaa40eb417",
+  "fe-mapdifl3.mul": "ab015b043af5d9428e1d9165034f25244aca1438a96d2bb2501b86d53597e50f",
+  "fe-stadif1.mul": "f73dc46235401149dc879acd4f10994dcd8f2de660cb71f788c573fd7b3f50b9",
+  "fe-stadif3.mul": "361a16ad7573e6ced51f5b267365768139aeff2410d5ec3b03c327d2db999863",
+  "fe-stadifi1.mul": "b23d937b8615113466d16c51363964a0ce520bc4731a93b10e5f9135ae47a540",
+  "fe-stadifi3.mul": "fe08c3e0f30a362839f7c88e0bf371a70f174b87404bba8ae1522c8c2bf1605e",
+  "fe-stadifl1.mul": "6683fc557c3acc55c3bc3d44dc5df4535bf2f32a995cfc572750cd4eb5c21e09",
+  "fe-stadifl3.mul": "8c9836c7faf1c9ff0996a4a0e9fb47f625d38def9469ad0b968390fda6f329d3",
+  "fe-tiledata-base.sha256": "5d5534a28bb62b4c35c9810bb0c17143ea31bc32eeb7f4b96fcdcda26afa8c14",
+  "fe-verdata.mul": "5df1ff09ad1477bb53af21192d5992e73ac24e6381c3bc3cf14ef6c60562e98a"
+}

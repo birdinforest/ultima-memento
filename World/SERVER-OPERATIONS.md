@@ -12,12 +12,20 @@
 
 ### Expedition 的 Frost and Ember 正式服
 
-从 `World/` 目录启动时同时设置以下两个变量；仅运行 `mono WorldLinux.exe` 不会启用 FE 剧情及专用地图差异文件：
+在 `World/` 中先检查待部署的 FE 补丁目录。地图区块数相同的两次总部迁址无法凭区块数区分。下列检查将两张地图各五个差异文件、TileData 基础哈希和永心遗物补丁逐一与 [发行哈希](Source/Tools/fe-patch-sha256.json) 比对。未通过时停止部署，核对 Launcher 的同名清单与安装数据。目录名可以自定。
 
 ```bash
 cd /Users/forrrest/projects/UO-Memento/ultima-memento/World
-UO_FE_QUEST_ENABLED=1 UO_FE_MAP_PATCH_DIRECTORY=Data/Files/FrostAndEmber mono WorldLinux.exe
+patch=Data/Files/FrostAndEmber
+python3 -B Source/Tools/verify-fe-patch.py "$patch" &&
+  UO_FE_QUEST_ENABLED=1 UO_FE_MAP_PATCH_DIRECTORY="$patch" mono WorldLinux.exe
 ```
+
+隔离服只验证单图时，给校验命令追加 `--map 1` 或 `--map 3`，目录内需保留对应五个地图文件和两个公共文件，另一张图的差异文件应全部移除。不开启 FE 时无需运行此检查。此检查独立于服务端进程，直接执行二进制会跳过它。
+
+第二次西迁后的总部中心为 (2844,1063)，Elira 办公室为 (2838,1055,45)。新端通过扩展子命令 6 分别声明 Sosaria 4 和 Serpent Island 8。旧版 1、2 及缺少对应声明的连接看到围栏，旧总部位置恢复原有通行。每次重连重新判断。围栏按原版地形摆放，移动、传送与相关入口由服务端单独限制。测试时可在 (2860,1059,0) 向西走到边界，旧端停在 X2859，新端可达 X2858。
+
+回退到无围栏脚本的版本时，须恢复引入围栏前的隔离备份和对应补丁。新版存档可含 `FrostAndEmberExcavationMarker`，旧版本缺少该类型。不要接受缺失类型删除提示。
 
 正式服使用 `World/Saves/`，客户端游戏数据使用 `/Users/forrrest/projects/UO-Memento/Client/Data Files/`。FE 地图及 tiledata 差异文件位于 `World/Data/Files/FrostAndEmber/`，该目录是本机部署产物，不由 Git 提交。首次启用会在指定区域添加 FE 人物和互动布置，并将旧强盗寨子符合条件的刷怪点转换；Britain 总部覆盖区的六个旧工作点和一个宠物生成标记是按精确坐标清理的目标。首次部署的两个水点高度匹配有误，修复后的代码须重启才会处理其可能的残留；详情见 `Source/Tools/fe-map1-audit.md`。原有任务进度字段保留，FE 任务另行追加到角色存档和任务日志。启用前应备份 `World/Saves/`；停用环境变量不能自动恢复已保存的世界实体或已升级的角色存档。
 
