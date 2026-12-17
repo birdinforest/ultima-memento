@@ -41,8 +41,8 @@ namespace Server.Items
 			{
 				if ( from.CheckSkill( SkillName.Spiritualism, 70, 120 ) )
 				{
-					from.SendMessage( StringCatalog.ResolveByKey(from.Account, "trap.curse.success") );
-					RemoveCurse();
+					if ( TryRelease( from ) )
+						from.SendMessage( StringCatalog.ResolveByKey(from.Account, "trap.curse.success") );
 				}
 				else
 				{
@@ -57,23 +57,52 @@ namespace Server.Items
 
 		public void RemoveCurse()
 		{
-			if ( m_AutoRemoveTimer != null )
+			if ( !TryRelease( null ) && !Deleted && Items.Count > 0 )
 			{
-				m_AutoRemoveTimer.Stop();
-				m_AutoRemoveTimer = null;
+				m_AutoRemoveTimer?.Stop();
+				m_AutoRemoveTimer = Timer.DelayCall( TimeSpan.FromMinutes( 5 ), RemoveCurse );
 			}
-			if ( !Deleted && TotalItems > 0 )
+		}
+
+		private bool TryRelease( Mobile from )
+		{
+			// GetTotal hides the contents of this virtual container, even when occupied.
+			if ( Deleted || HeldBy != null || Items.Count == 0 )
+				return false;
+
+			Mobile owner = RootParent as Mobile;
+			foreach ( Item item in new List<Item>( Items ) )
 			{
-				List<Item> items = new List<Item>(Items);
-				foreach ( Item item in items )
+				if ( owner != null )
 				{
-					if ( RootParent is Mobile )
-						((Mobile)RootParent).AddToBackpack(item);
-					else
-						item.MoveToWorld(Location, Map);
+					// AddToBackpack drops rejected items at the owner's feet.
+					Container pack = owner.Backpack;
+					if ( pack == null || !pack.TryDropItem( owner, item, from == owner ) )
+						return false;
 				}
+				else if ( Parent is Container parent )
+				{
+					// Replace the wrapper in storage, never use container-relative world coordinates.
+					parent.DropItem( item );
+				}
+				else if ( Parent == null && Map != null && Map != Map.Internal )
+					item.MoveToWorld( Location, Map );
+				else
+					return false;
 			}
+
+			if ( Items.Count != 0 )
+				return false;
+
 			Delete();
+			return true;
+		}
+
+		public override void OnDelete()
+		{
+			m_AutoRemoveTimer?.Stop();
+			m_AutoRemoveTimer = null;
+			base.OnDelete();
 		}
 
 		public override bool TryDropItem( Mobile from, Item dropped, bool sendFullMessage )
@@ -110,7 +139,7 @@ namespace Server.Items
 		{
 			base.Deserialize( reader );
 			int version = reader.ReadInt();
-			if ( TotalItems > 0 )
+			if ( Items.Count > 0 )
 			{
 				m_AutoRemoveTimer = Timer.DelayCall(TimeSpan.FromHours(24), new TimerCallback(RemoveCurse));
 			}
