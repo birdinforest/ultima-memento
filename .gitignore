@@ -84,3 +84,7 @@ World/Data/Localization/tools-output/llm-translation-response.json
 World/Data/Localization/tools-output/llm-batch-*.jsonl
 doc/code-review/*
 World/Crash *.log
+
+/World/Packets.log
+/World/throttle.log
+/World/network-errors.log

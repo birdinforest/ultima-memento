@@ -53,8 +53,14 @@ namespace Server.Network
 			}
 		}
 
+		private static readonly bool EnablePacketTracing = String.Equals(
+			Environment.GetEnvironmentVariable( "UO_ENABLE_PACKET_TRACING" ), "true", StringComparison.OrdinalIgnoreCase );
+
 		public void Trace( NetState state )
 		{
+			if ( !EnablePacketTracing )
+				return;
+
 			try
 			{
 				using ( StreamWriter sw = new StreamWriter( "Packets.log", true ) )
