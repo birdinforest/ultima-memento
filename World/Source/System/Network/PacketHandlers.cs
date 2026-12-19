@@ -40,6 +40,8 @@ using CV = Server.ClientVersion;
 
 namespace Server.Network
 {
+	public enum VirtualItemRequest { Look, Use, Properties }
+
 	public enum MessageType
 	{
 		Regular = 0x00,
@@ -1432,7 +1434,9 @@ namespace Server.Network
 					{
 						Item item = World.FindItem( s );
 
-						if ( item != null && !item.Deleted )
+						if ( item == null )
+							from.OnVirtualItemRequest( s, VirtualItemRequest.Use );
+						else if ( !item.Deleted )
 							from.Use( item );
 					}
 				}
@@ -1480,7 +1484,9 @@ namespace Server.Network
 			{
 				Item item = World.FindItem( s );
 
-				if ( item != null && !item.Deleted && from.CanSee( item ) && Utility.InUpdateRange( from.Location, item.GetWorldLocation() ) )
+				if ( item == null )
+					from.OnVirtualItemRequest( s, VirtualItemRequest.Look );
+				else if ( !item.Deleted && from.CanSee( item ) && Utility.InUpdateRange( from.Location, item.GetWorldLocation() ) )
 				{
 					if ( m_SingleClickProps )
 					{
@@ -1652,7 +1658,9 @@ namespace Server.Network
 				{
 					Item item = World.FindItem( s );
 
-					if ( item != null && !item.Deleted && from.CanSee( item ) && Utility.InUpdateRange( from.Location, item.GetWorldLocation() ) )
+					if ( item == null )
+						from.OnVirtualItemRequest( s, VirtualItemRequest.Properties );
+					else if ( !item.Deleted && from.CanSee( item ) && Utility.InUpdateRange( from.Location, item.GetWorldLocation() ) )
 						item.SendPropertiesTo( from );
 				}
 			}
@@ -1678,7 +1686,9 @@ namespace Server.Network
 			{
 				Item item = World.FindItem( s );
 
-				if ( item != null && !item.Deleted && from.CanSee( item ) && Utility.InUpdateRange( from.Location, item.GetWorldLocation() ) )
+				if ( item == null )
+					from.OnVirtualItemRequest( s, VirtualItemRequest.Properties );
+				else if ( !item.Deleted && from.CanSee( item ) && Utility.InUpdateRange( from.Location, item.GetWorldLocation() ) )
 					item.SendPropertiesTo( from );
 			}
 		}

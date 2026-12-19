@@ -2217,8 +2217,20 @@ namespace Server.Mobiles
 			return true;
 		}
 
+		public override void OnVirtualItemRequest( Serial serial, VirtualItemRequest request )
+		{
+			Server.Misc.FrostAndEmberLegacyAccess.HandleRequest( this, serial, request );
+		}
+
+		public override void SendEverything()
+		{
+			base.SendEverything();
+			Server.Misc.FrostAndEmberLegacyAccess.Refresh( this, true );
+		}
+
 		protected override void OnLocationChange( Point3D oldLocation )
 		{
+			Server.Misc.FrostAndEmberLegacyAccess.Refresh( this, false );
 			BaseRace.SyncRace( this, false );
 
 			if ( !( Server.Misc.Worlds.IsMainRegion( Server.Misc.Worlds.GetRegionName( this.Map, oldLocation ) ) ) && Server.Misc.Worlds.IsMainRegion( Server.Misc.Worlds.GetRegionName( this.Map, this.Location ) ) )
@@ -3953,8 +3965,6 @@ namespace Server.Mobiles
 
 		public override bool CanSee( Item item )
 		{
-			if ( item is FrostAndEmberExcavationMarker && !Server.Misc.FrostAndEmberLegacyAccess.ShowsMarker( this, item ) )
-				return false;
 			if ( Server.Misc.FrostAndEmberLegacyAccess.HidesDoor( this, item as StrongWoodDoor ) )
 				return false;
 			if ( (item is FrostAndEmberHeadquartersSign || item is FrostAndEmberCouncilStair ||

@@ -94,6 +94,8 @@ namespace Server.Mobiles
     {
         [Constructable] public FrostAndEmberNell() : base("fe.workshop.nell.name", true) { }
         public FrostAndEmberNell(Serial serial) : base(serial) { }
+        public override void Serialize(GenericWriter writer) { base.Serialize(writer); }
+        public override void Deserialize(GenericReader reader) { base.Deserialize(reader); }
         public override bool TryTalk(PlayerMobile from)
         {
             if (!Server.Misc.FrostAndEmber.Enabled || !Server.Misc.FrostAndEmberStageThree.CanTalk(this, from)) return false;

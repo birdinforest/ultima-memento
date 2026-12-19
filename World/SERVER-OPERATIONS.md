@@ -10,6 +10,16 @@
 
 ## 启动服务器
 
+### 生产机的 systemd 启动流程
+
+在生产机的 `/root/ultima-memento/World` 目录执行 `./startup.sh`。以下脚本由生产机维护，请同时保留。
+
+- `startup.sh` 启动 `memento-world.service`，在 300 秒内检查心跳 PID、实例标识和序号。确认同一实例的心跳递增后才启动 `memento-watchdog.service`。超时后游戏进程可能仍在运行，应先检查日志。
+- `run-world.sh` 是游戏服务的 `ExecStart`。它设置 FE 和心跳变量，连接控制台管道，再用 Mono 运行游戏。单独执行它会绕过服务管理。
+- `stop.sh` 先停 watchdog，再停游戏，不负责保存。先在游戏内保存，确认本次日志出现 `Save done` 再停服。旧版控制台的保存命令可能与世界更新并发，生产维护请使用游戏内保存和上述脚本。
+
+生产 watchdog 的启动宽限和超时均为 240 秒，启用了 `--restart-world`。下文的手工启动和仅告警示例用于独立实例。不要在生产服旁再启动第二个实例。检查两个服务的状态、日志中出现的 `You may now play` 以及同一游戏 PID 的心跳持续递增。
+
 ### Expedition 的 Frost and Ember 正式服
 
 在 `World/` 中先检查待部署的 FE 补丁目录。两次西迁的 map1 地表差异均为 242 块，静态差异从 267 块增至 268 块。地表计数无法区分两版，静态计数也不足以确认内容一致。下列检查将两张地图各五个差异文件、TileData 基础哈希和永心遗物补丁逐一与 [发行哈希](Source/Tools/fe-patch-sha256.json) 比对。未通过时停止部署，核对 Launcher 的同名清单与安装数据。目录名可以自定。
@@ -25,9 +35,13 @@ python3 -B Source/Tools/verify-fe-patch.py "$patch" &&
 
 第二次西迁后的总部中心为 (2844,1063)，Elira 办公室为 (2838,1055,45)。新端通过扩展子命令 6 分别声明 Sosaria 4 和 Serpent Island 8。旧版 1、2 及缺少对应声明的连接看到围栏，旧总部位置恢复原有通行。每次重连重新判断。围栏按原版地形摆放，移动、传送与相关入口由服务端单独限制。测试时可在 (2860,1059,0) 向西走到边界，旧端停在 X2859，新端可达 X2858。
 
-回退到无围栏脚本的版本时，须恢复引入围栏前的隔离备份和对应补丁。新版存档可含 `FrostAndEmberExcavationMarker`，旧版本缺少该类型。不要接受缺失类型删除提示。
+旧端围栏、支架和提示牌只按连接发送，不注册到世界物品集合，不写入存档。登录等待地图声明一秒后，缺少当前地图能力的连接才会收到视距内的标记。随后补报对应能力、离开视距或换图时会撤回标记。通行限制由服务端独立执行。总部永久招牌、门、NPC 和任务仍走原来的存档流程。
 
-正式服使用 `World/Saves/`，客户端游戏数据使用 `/Users/forrrest/projects/UO-Memento/Client/Data Files/`。P0 的 FE 地图及 tiledata 差异文件使用独立目录 `World/Data/Files/FrostAndEmber-HQ41-Stillheart/`，该目录是本机部署产物，不由 Git 提交。首次启用会在指定区域添加 FE 人物和互动布置，并将旧强盗寨子符合条件的刷怪点转换；Britain 总部覆盖区的六个旧工作点和一个宠物生成标记是按精确坐标清理的目标。首次部署的两个水点高度匹配有误，修复后的代码须重启才会处理其可能的残留；详情见 `Source/Tools/fe-map1-audit.md`。原有任务进度字段保留，FE 任务另行追加到角色存档和任务日志。启用前应备份 `World/Saves/`；停用环境变量不能自动恢复已保存的世界实体或已升级的角色存档。
+升级前保留匹配旧程序和地图的存档备份。旧档中的 `Server.Items.FrostAndEmberExcavationMarker` 仅为装饰，加载时按类型精确跳过，下次正常保存后不再包含该类型。无需手改存档。若其他类型报错，停止升级并排查。不要接受批量删除提示。回退到旧版实体围栏实现后，旧脚本可再次创建围栏。
+
+本次同时改动了核心和脚本，部署时需重新编译主程序并同步脚本。验收时用无补丁端与带 HQ41 补丁的客户端分别登录，在总部东侧对照围栏、提示牌点击和通行。保存后重新加载同一份隔离存档，确认围栏未持久化且两端仍能按各自地图能力显示。
+
+正式服使用 `World/Saves/`，客户端游戏数据使用 `/Users/forrrest/projects/UO-Memento/Client/Data Files/`。FE 地图及 tiledata 差异文件位于 `World/Data/Files/FrostAndEmber-HQ41-Stillheart/`，该目录是本机部署产物，不由 Git 提交。首次启用会在指定区域添加 FE 人物和互动布置，并将旧强盗寨子符合条件的刷怪点转换；Britain 总部覆盖区的六个旧工作点和一个宠物生成标记是按精确坐标清理的目标。首次部署的两个水点高度匹配有误，修复后的代码须重启才会处理其可能的残留；详情见 `Source/Tools/fe-map1-audit.md`。原有任务进度字段保留，FE 任务另行追加到角色存档和任务日志。启用前应备份 `World/Saves/`；停用环境变量不能自动恢复已保存的世界实体或已升级的角色存档。
 
 2026-11-30 接入前的本机备份：`/Users/forrrest/projects/UO-Memento/fe-production-backups/2026-11-30-pre-fe/`。正式服代码提交：`5ce2c82c`。两个 FE 专用 worktree 仍用于后续开发和验证。
 
