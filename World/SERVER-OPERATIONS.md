@@ -101,6 +101,26 @@ pkill -KILL -f WorldLinux.exe 2>/dev/null
 mono WorldLinux.exe > server-start.log 2>&1
 ```
 
+## 生产服临时网络包诊断
+
+`PacketReader.Trace()` 默认关闭。排查未处理的客户端数据包时，可短时开启。它只记录触发 Trace 的数据包，可能包含客户端地址和原始内容。限制日志访问，留意磁盘空间，不要提交或公开原始日志。
+
+1. 在生产机进入 `/root/ultima-memento/World`，编辑该目录的 `.env`。保留其他配置，添加或更新唯一一行 `UO_ENABLE_PACKET_TRACING=true`。进程已有的环境变量优先于 `.env`，如有冲突，检查 systemd 和 `run-world.sh`。
+2. 该开关需要重启。安排维护窗口，在游戏内保存并从日志确认本次出现 `Save done` 后，执行下方命令。未完成存档时不要停服。
+3. 复现问题后，检查 `Packets.log` 的大小和修改时间。只有触发未处理包时才会创建或追加，正常连接可能没有记录。
+4. 排查完成后改为 `UO_ENABLE_PACKET_TRACING=false` 或删除该配置，再次保存、确认并重启。旧日志不会自动删除，按需安全清理。
+
+```bash
+cd /root/ultima-memento/World
+# 已确认本次存档完成后执行
+./stop.sh && ./startup.sh
+systemctl is-active memento-world memento-watchdog
+journalctl -u memento-world -u memento-watchdog --since '5 minutes ago' --no-pager
+stat -c '%s bytes %y' Packets.log
+```
+
+生产机的 `startup.sh` 通过 systemd 启动游戏，确认新进程心跳递增后再启动 watchdog。游戏服务实际执行 `run-world.sh`，其中导出 `UO_FE_QUEST_ENABLED=1` 和 `UO_FE_MAP_PATCH_DIRECTORY=Data/Files/FrostAndEmber-HQ41-Stillheart`。仅在调用 systemctl 的终端中 export 不会传给游戏服务。
+
 ## 头骨清理诊断（存档后卡顿）
 
 Champion 头骨清理在开服时运行一次，之后每小时运行一次。它和自动存档都在游戏主线程执行。如果两者相继运行，`Save done` 后可能紧接着出现清理日志。使用上文的启动命令将标准输出和错误写入 `server-start.log`，再用以下命令查看相关记录。
