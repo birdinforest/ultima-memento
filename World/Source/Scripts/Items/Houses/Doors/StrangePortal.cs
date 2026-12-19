@@ -48,46 +48,62 @@ namespace Server.Items
 			return false;
 		}
 
-        public override void OnAfterSpawn()
-        {
+		public override void OnAfterSpawn()
+		{
 			base.OnAfterSpawn();
+			if ( Deleted ) return;
 
-			int maxRetry = 10;
-			int attempt = 0;
-			while ( ++attempt < maxRetry )
+			int first, last;
+			switch ( Land )
 			{
-				if ( Land == Land.Lodoria ){ GateLocation = Utility.RandomMinMax( 0, 14 ); }
-				else if ( Land == Land.Serpent ){ GateLocation = Utility.RandomMinMax( 27, 41 ); }
-				else if ( Land == Land.IslesDread ){ GateLocation = Utility.RandomMinMax( 42, 47 ); }
-				else if ( Land == Land.Savaged ){ GateLocation = Utility.RandomMinMax( 48, 56 ); }
-				else if ( Land == Land.Underworld ){ GateLocation = Utility.RandomMinMax( 57, 64 ); }
-				else GateLocation = Utility.RandomMinMax( 15, 26 );
-
-				var result = GetGateLocation(GateLocation);
-				if ( result != null )
-				{
-					if (!MySettings.S_PortalExits ) return;
-
-					var loc = result.Item2;
-					var map = result.Item1;
-					if ( WorldUtilities.HasNearbyItem<Strange_Portal>( map, loc, 0, item => true ) )
-						continue;
-
-					var gate = new Strange_Portal
-					{
-						Gate_Location_X = X,
-						Gate_Location_Y = Y,
-						Gate_Location_Z = Z,
-						Gate_Location_M = Map,
-						Hue = Hue,
-						Name = Name
-					};
-					gate.MoveToWorld( loc, map );
-					return;
-				}
+				case Land.Lodoria: first = 0; last = 14; break;
+				case Land.Serpent: first = 27; last = 41; break;
+				case Land.IslesDread: first = 42; last = 47; break;
+				case Land.Savaged: first = 48; last = 56; break;
+				case Land.Underworld: first = 57; last = 64; break;
+				default: first = 15; last = 26; break;
 			}
 
-			Console.WriteLine( "[Strange Portal] Failed to find a valid output location on {0}", Land );
+			if ( !MySettings.S_PortalExits )
+			{
+				GateLocation = Utility.RandomMinMax( first, last );
+				return;
+			}
+
+			// Draw without replacement so even the last free dungeon can be found.
+			int[] candidates = new int[last - first + 1];
+			for ( int i = 0; i < candidates.Length; ++i )
+				candidates[i] = first + i;
+
+			for ( int remaining = candidates.Length; remaining > 0; --remaining )
+			{
+				int index = Utility.Random( remaining );
+				int id = candidates[index];
+				candidates[index] = candidates[remaining - 1];
+				var result = GetGateLocation( id );
+				if ( result == null ) continue;
+
+				var loc = result.Item2;
+				var map = result.Item1;
+				if ( WorldUtilities.HasNearbyItem<Strange_Portal>( map, loc, 0, item => true ) )
+					continue;
+
+				var gate = new Strange_Portal
+				{
+					Gate_Location_X = X,
+					Gate_Location_Y = Y,
+					Gate_Location_Z = Z,
+					Gate_Location_M = Map,
+					Hue = Hue,
+					Name = Name
+				};
+				gate.MoveToWorld( loc, map );
+				GateLocation = id;
+				return;
+			}
+
+			// Never leave an entrance pointing at another portal's return gate.
+			Delete();
 		}
 
 		private static Tuple<Map, Point3D> GetGateLocation( int portal )

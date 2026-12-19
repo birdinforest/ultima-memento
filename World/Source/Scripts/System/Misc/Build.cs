@@ -16534,7 +16534,9 @@ namespace Server.Scripts.Commands
 			if ( MySettings.ConsoleLog ){ Console.WriteLine( "Delete Spawners, Cauldrons, and Pools..." ); }
 			ArrayList targets = new ArrayList();
 			foreach ( Item item in World.Items.Values )
-			if ( item is PremiumSpawner || item is BrewCauldron || item is PotionCauldron || item is MagicPool )
+			// Reset both ends before spread.map respawns portals. Return gates have no spawner.
+			if ( item is PremiumSpawner || item is BrewCauldron || item is PotionCauldron || item is MagicPool ||
+				( ( item is StrangePortal || item is Strange_Portal ) && item.Parent == null && item.Map != Map.Internal ) )
 			{
 				targets.Add( item );
 			}
