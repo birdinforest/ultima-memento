@@ -73,6 +73,19 @@ namespace Server.Misc
             if (!paging)
             {
                 string input = Console.ReadLine();
+                if (input == null)
+                    return;
+
+                // The console reader runs on a worker. World saves must not race spawn timers.
+                switch (input.Trim().ToLowerInvariant())
+                {
+                    case "save":
+                    case "shutdown":
+                    case "restart":
+                        Server.Timer.DelayCall(TimeSpan.Zero, () => Next(input));
+                        return;
+                }
+
                 Next(input);
             }
         }
