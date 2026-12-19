@@ -67,7 +67,8 @@ namespace Server.Misc
             return FrostAndEmber.Enabled && item != null && !item.Deleted && item.Parent == null &&
                 player != null && !player.Deleted && player.Alive && player.Quests != null &&
                 player.Map == item.Map && player.InRange(item.GetWorldLocation(), 2) &&
-                Math.Abs(player.Z - item.Z) <= 16 && player.CanSee(item) && player.InLOS(item);
+                Math.Abs(player.Z - item.Z) <= 16 && player.CanSee(item) && player.InLOS(item) &&
+                FrostAndEmberLegacyAccess.CheckEntry(player, item.Map, item.Location);
         }
 
         public static bool RespondEvidence(Mobile sender, FrostAndEmberWorksEvidenceGump gump, int button)
@@ -97,7 +98,8 @@ namespace Server.Misc
         {
             if (!FrostAndEmber.Enabled || edda == null || edda.Deleted || !edda.Alive ||
                 player == null || player.Deleted || !player.Alive || player.Quests == null ||
-                player.Map != edda.Map || Math.Abs(player.Z - edda.Z) > 12 || !player.CanSee(edda)) return false;
+                player.Map != edda.Map || Math.Abs(player.Z - edda.Z) > 12 || !player.CanSee(edda) ||
+                !FrostAndEmberLegacyAccess.CheckEntry(player, edda.Map, edda.Location)) return false;
             if (player.InRange(edda, 3) && player.InLOS(edda)) return true;
             Point3D p = player.Location;
             return p.X >= 6711 && p.X <= 6717 && p.Y >= 3008 && p.Y <= 3009 && player.InRange(edda, 4);

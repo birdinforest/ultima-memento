@@ -8,8 +8,15 @@ namespace Server.Misc
 {
     public static class FrostAndEmberBritainOverlay
     {
-        private const int WestwardMove = 41;
+        internal const int WestwardMove = 41;
         private static readonly Point3D WestPetPost = new Point3D(3021, 1071, 0);
+        private static readonly Point3D[][] PairedDoorPosts =
+        {
+            new[] { HeadquartersPoint(3032, 1079, 5), HeadquartersPoint(3032, 1078, 5) },
+            new[] { HeadquartersPoint(3012, 1082, 5), HeadquartersPoint(3012, 1081, 5) },
+            new[] { HeadquartersPoint(3027, 1073, 45), HeadquartersPoint(3027, 1072, 45) }
+        };
+        private static readonly Point3D SingleDoorPost = HeadquartersPoint(3027, 1084, 45);
 
         public static Point3D HeadquartersPoint(int x, int y, int z)
         {
@@ -43,10 +50,9 @@ namespace Server.Misc
                 () => World.Items.Values.OfType<FrostAndEmberHeadquartersSign>().Any(s => At(s, signPost)),
                 () =>
                 {
-                    Pair(3032, 1079, 1078, 5, hasPreviousLayout);
-                    Pair(3012, 1082, 1081, 5, hasPreviousLayout);
-                    Pair(3027, 1073, 1072, 45, hasPreviousLayout);
-                    Door(3027, 1084, 45, DoorFacing.SouthCW, hasPreviousLayout);
+                    foreach (Point3D[] posts in PairedDoorPosts)
+                        Pair(posts[0], posts[1], hasPreviousLayout);
+                    Door(SingleDoorPost, DoorFacing.SouthCW, hasPreviousLayout);
                     var sign = World.Items.Values.OfType<FrostAndEmberHeadquartersSign>()
                         .FirstOrDefault(s => At(s, previousSignPost)) ?? new FrostAndEmberHeadquartersSign();
                     sign.MoveToWorld(signPost, Map.Sosaria);
@@ -56,23 +62,28 @@ namespace Server.Misc
                 () => false, RestoreLakeside);
         }
 
-        private static void Pair(int x, int southY, int northY, int z, bool hasPreviousLayout)
+        internal static bool IsHeadquartersDoorPost(Point3D post)
         {
-            BaseDoor south = Door(x, southY, z, DoorFacing.SouthCW, hasPreviousLayout);
-            BaseDoor north = Door(x, northY, z, DoorFacing.NorthCCW, hasPreviousLayout);
+            return post == SingleDoorPost ||
+                PairedDoorPosts.Any(posts => post == posts[0] || post == posts[1]);
+        }
+
+        private static void Pair(Point3D southPost, Point3D northPost, bool hasPreviousLayout)
+        {
+            BaseDoor south = Door(southPost, DoorFacing.SouthCW, hasPreviousLayout);
+            BaseDoor north = Door(northPost, DoorFacing.NorthCCW, hasPreviousLayout);
             south.Link = north;
             north.Link = south;
         }
 
-        private static BaseDoor Door(int x, int y, int z, DoorFacing facing, bool hasPreviousLayout)
+        private static BaseDoor Door(Point3D post, DoorFacing facing, bool hasPreviousLayout)
         {
-            Point3D post = HeadquartersPoint(x, y, z);
             var door = FindDoor(post, facing);
             if (door != null)
                 return door;
 
             if (hasPreviousLayout)
-                door = FindDoor(FirstWestPoint(x, y, z), facing);
+                door = FindDoor(new Point3D(post.X + WestwardMove, post.Y, post.Z), facing);
 
             if (door == null)
                 door = new StrongWoodDoor(facing) { Locked = false };
