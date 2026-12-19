@@ -609,7 +609,7 @@
 			<entrance x="1610" y="2646" z="0" map="Sosaria" />
 			<music name="88" />
 		</region>
-		<region type="FrostAndEmberRegion" priority="80" name="the Transfiguration Works">
+		<region type="FrostAndEmberRegion" priority="80" name="the Transfiguration Works Sanctum">
 			<rect x="6724" y="2874" width="32" height="48" />
 			<go x="6738" y="3030" z="0" />
 			<entrance x="1610" y="2646" z="0" map="Sosaria" />

@@ -124,7 +124,7 @@ namespace Server.Mobiles
             Blessed = true; CantWalk = true; FightMode = FightMode.None;
         }
 
-        protected FrostAndEmberExcavationWorker(Serial serial) : base(serial) { }
+        public FrostAndEmberExcavationWorker(Serial serial) : base(serial) { }
         public override bool InitialInnocent => true;
         public override bool IsInvulnerable => true;
         public override bool OnBeforeDeath() { Hits = HitsMax; return false; }

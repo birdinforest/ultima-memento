@@ -10,6 +10,16 @@
 
 ## 启动服务器
 
+### 生产机的 systemd 启动流程
+
+在生产机的 `/root/ultima-memento/World` 目录执行 `./startup.sh`。以下脚本由生产机维护，请同时保留。
+
+- `startup.sh` 启动 `memento-world.service`，在 300 秒内检查心跳 PID、实例标识和序号。确认同一实例的心跳递增后才启动 `memento-watchdog.service`。超时后游戏进程可能仍在运行，应先检查日志。
+- `run-world.sh` 是游戏服务的 `ExecStart`。它设置 FE 和心跳变量，连接控制台管道，再用 Mono 运行游戏。单独执行它会绕过服务管理。
+- `stop.sh` 先停 watchdog，再停游戏，不负责保存。先在游戏内保存，确认本次日志出现 `Save done` 再停服。旧版控制台的保存命令可能与世界更新并发，生产维护请使用游戏内保存和上述脚本。
+
+生产 watchdog 的启动宽限和超时均为 240 秒，启用了 `--restart-world`。下文的手工启动和仅告警示例用于独立实例。不要在生产服旁再启动第二个实例。检查两个服务的状态、日志中出现的 `You may now play` 以及同一游戏 PID 的心跳持续递增。
+
 ### Expedition 的 Frost and Ember 正式服
 
 在 `World/` 中先检查待部署的 FE 补丁目录。两次西迁的 map1 地表差异均为 242 块，静态差异从 267 块增至 268 块。地表计数无法区分两版，静态计数也不足以确认内容一致。下列检查将两张地图各五个差异文件、TileData 基础哈希和永心遗物补丁逐一与 [发行哈希](Source/Tools/fe-patch-sha256.json) 比对。未通过时停止部署，核对 Launcher 的同名清单与安装数据。目录名可以自定。
@@ -27,7 +37,7 @@ python3 -B Source/Tools/verify-fe-patch.py "$patch" &&
 
 回退到无围栏脚本的版本时，须恢复引入围栏前的隔离备份和对应补丁。新版存档可含 `FrostAndEmberExcavationMarker`，旧版本缺少该类型。不要接受缺失类型删除提示。
 
-正式服使用 `World/Saves/`，客户端游戏数据使用 `/Users/forrrest/projects/UO-Memento/Client/Data Files/`。P0 的 FE 地图及 tiledata 差异文件使用独立目录 `World/Data/Files/FrostAndEmber-HQ41-Stillheart/`，该目录是本机部署产物，不由 Git 提交。首次启用会在指定区域添加 FE 人物和互动布置，并将旧强盗寨子符合条件的刷怪点转换；Britain 总部覆盖区的六个旧工作点和一个宠物生成标记是按精确坐标清理的目标。首次部署的两个水点高度匹配有误，修复后的代码须重启才会处理其可能的残留；详情见 `Source/Tools/fe-map1-audit.md`。原有任务进度字段保留，FE 任务另行追加到角色存档和任务日志。启用前应备份 `World/Saves/`；停用环境变量不能自动恢复已保存的世界实体或已升级的角色存档。
+正式服使用 `World/Saves/`，客户端游戏数据使用 `/Users/forrrest/projects/UO-Memento/Client/Data Files/`。FE 地图及 tiledata 差异文件位于 `World/Data/Files/FrostAndEmber-HQ41-Stillheart/`，该目录是本机部署产物，不由 Git 提交。首次启用会在指定区域添加 FE 人物和互动布置，并将旧强盗寨子符合条件的刷怪点转换；Britain 总部覆盖区的六个旧工作点和一个宠物生成标记是按精确坐标清理的目标。首次部署的两个水点高度匹配有误，修复后的代码须重启才会处理其可能的残留；详情见 `Source/Tools/fe-map1-audit.md`。原有任务进度字段保留，FE 任务另行追加到角色存档和任务日志。启用前应备份 `World/Saves/`；停用环境变量不能自动恢复已保存的世界实体或已升级的角色存档。
 
 2026-11-30 接入前的本机备份：`/Users/forrrest/projects/UO-Memento/fe-production-backups/2026-11-30-pre-fe/`。正式服代码提交：`5ce2c82c`。两个 FE 专用 worktree 仍用于后续开发和验证。
 
@@ -100,6 +110,26 @@ cd /path/to/ultima-memento/World
 pkill -KILL -f WorldLinux.exe 2>/dev/null
 mono WorldLinux.exe > server-start.log 2>&1
 ```
+
+## 生产服临时网络包诊断
+
+`PacketReader.Trace()` 默认关闭。排查未处理的客户端数据包时，可短时开启。它只记录触发 Trace 的数据包，可能包含客户端地址和原始内容。限制日志访问，留意磁盘空间，不要提交或公开原始日志。
+
+1. 在生产机进入 `/root/ultima-memento/World`，编辑该目录的 `.env`。保留其他配置，添加或更新唯一一行 `UO_ENABLE_PACKET_TRACING=true`。进程已有的环境变量优先于 `.env`，如有冲突，检查 systemd 和 `run-world.sh`。
+2. 该开关需要重启。安排维护窗口，在游戏内保存并从日志确认本次出现 `Save done` 后，执行下方命令。未完成存档时不要停服。
+3. 复现问题后，检查 `Packets.log` 的大小和修改时间。只有触发未处理包时才会创建或追加，正常连接可能没有记录。
+4. 排查完成后改为 `UO_ENABLE_PACKET_TRACING=false` 或删除该配置，再次保存、确认并重启。旧日志不会自动删除，按需安全清理。
+
+```bash
+cd /root/ultima-memento/World
+# 已确认本次存档完成后执行
+./stop.sh && ./startup.sh
+systemctl is-active memento-world memento-watchdog
+journalctl -u memento-world -u memento-watchdog --since '5 minutes ago' --no-pager
+stat -c '%s bytes %y' Packets.log
+```
+
+生产机的 `startup.sh` 通过 systemd 启动游戏，确认新进程心跳递增后再启动 watchdog。游戏服务实际执行 `run-world.sh`，其中导出 `UO_FE_QUEST_ENABLED=1` 和 `UO_FE_MAP_PATCH_DIRECTORY=Data/Files/FrostAndEmber-HQ41-Stillheart`。仅在调用 systemctl 的终端中 export 不会传给游戏服务。
 
 ## 头骨清理诊断（存档后卡顿）
 
