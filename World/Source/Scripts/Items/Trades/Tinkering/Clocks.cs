@@ -394,6 +394,9 @@ namespace Server.Items
 		public DDRelicClock1( Serial serial ) : base( serial )
 		{
 		}
+
+		public override void Serialize( GenericWriter writer ) { base.Serialize( writer ); }
+		public override void Deserialize( GenericReader reader ) { base.Deserialize( reader ); }
 	}
 
 	[Flipable( 0x44DD, 0x44E1 )]
@@ -407,6 +410,9 @@ namespace Server.Items
 		public DDRelicClock2( Serial serial ) : base( serial )
 		{
 		}
+
+		public override void Serialize( GenericWriter writer ) { base.Serialize( writer ); }
+		public override void Deserialize( GenericReader reader ) { base.Deserialize( reader ); }
 	}
 
 	[Flipable( 0x48D4, 0x48D8 )]
@@ -420,5 +426,8 @@ namespace Server.Items
 		public DDRelicClock3( Serial serial ) : base( serial )
 		{
 		}
+
+		public override void Serialize( GenericWriter writer ) { base.Serialize( writer ); }
+		public override void Deserialize( GenericReader reader ) { base.Deserialize( reader ); }
 	}
 }

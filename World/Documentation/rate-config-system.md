@@ -171,7 +171,8 @@ Cross-ref: `<UO_DEV_DOCS_ROOT>/memento/game-mechanism/DRAGON_RIDING_SCROLL_SYSTE
 
 `InscriptionRecipeDropConfig` (see `World/Source/System/RateConfig/InscriptionRecipeDropConfig.cs`) loads **numeric**
 drop tuning from `inscription-recipe-drop.json` (merged into `RateConfigEngine` like any other RateConfig file)
-and **scroll class name lists** from `tier-scrolls.json` (string CSV values — not parsed by `RateConfigEngine`).
+and **scroll class lists and luck curve selectors** from `tier-scrolls.json`. The early and rising avatar tiers use
+`luckCurve = anchor`. Keep these string selectors outside the numeric `RateConfigEngine` directory.
 Consumed by `InscriptionRecipeDropHelper.TryDropRecipe` on `BaseCreature.OnDeath` when
 `MySettings.S_UseLegacyInscription` is false. Cross-ref:
 `<UO_DEV_DOCS_ROOT>/memento/game-mechanism/INSCRIPTION_ADVANCED_RECIPE_DROP_SYSTEM.md`.

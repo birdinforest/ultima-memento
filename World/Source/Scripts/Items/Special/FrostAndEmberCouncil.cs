@@ -252,7 +252,7 @@ namespace Server.Mobiles
             AddItem(new Boots { Hue = 0x45D });
             Blessed = true; CantWalk = true; FightMode = FightMode.None;
         }
-        protected FrostAndEmberCouncilActor(Serial serial) : base(serial) { }
+        public FrostAndEmberCouncilActor(Serial serial) : base(serial) { }
         public override bool InitialInnocent => true;
         public override bool IsInvulnerable => true;
         public override bool OnBeforeDeath() { Hits = HitsMax; return false; }
@@ -288,6 +288,8 @@ namespace Server.Mobiles
         [Constructable] public FrostAndEmberElira() : base("fe.council.elira.name", true)
         { AddItem(new Cloak { Hue = 0x59B }); }
         public FrostAndEmberElira(Serial serial) : base(serial) { }
+        public override void Serialize(GenericWriter writer) { base.Serialize(writer); }
+        public override void Deserialize(GenericReader reader) { base.Deserialize(reader); }
     }
 
     public class FrostAndEmberVale : FrostAndEmberCouncilActor
@@ -295,6 +297,8 @@ namespace Server.Mobiles
         [Constructable] public FrostAndEmberVale() : base("fe.council.vale.name", false)
         { FacialHairItemID = 0x204B; FacialHairHue = 0x497; AddItem(new BodySash { Hue = 0x482 }); }
         public FrostAndEmberVale(Serial serial) : base(serial) { }
+        public override void Serialize(GenericWriter writer) { base.Serialize(writer); }
+        public override void Deserialize(GenericReader reader) { base.Deserialize(reader); }
     }
 }
 
