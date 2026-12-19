@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using Server.Items;
 using Server.Localization;
@@ -9,7 +8,7 @@ using Server.Network;
 
 namespace Server.Misc
 {
-    internal static class FrostAndEmberLegacyAccess
+    internal static partial class FrostAndEmberLegacyAccess
     {
         internal const ushort ClientSubcommand = 6;
         // The original 1/2 declarations predate the second HQ move and Stillheart patch.
@@ -68,16 +67,14 @@ namespace Server.Misc
 
         private static readonly ConditionalWeakTable<NetState, ClientStatus> Clients =
             new ConditionalWeakTable<NetState, ClientStatus>();
-        private static readonly List<FrostAndEmberExcavationMarker> Markers =
-            new List<FrostAndEmberExcavationMarker>();
-        private static readonly Dictionary<Tuple<Map, Point3D>, Zone> NoticeZones =
-            new Dictionary<Tuple<Map, Point3D>, Zone>();
         private static ushort ActiveMaps;
 
         private sealed class ClientStatus
         {
             public ushort ReadyMaps;
             public bool ShowMarkers;
+            public Dictionary<Serial, Marker> Visible = new Dictionary<Serial, Marker>();
+            public Dictionary<Serial, Marker> Next = new Dictionary<Serial, Marker>();
         }
 
         private sealed class Zone
@@ -150,6 +147,11 @@ namespace Server.Misc
             }
         }
 
+        public static void Configure()
+        {
+            World.RetireItemType("Server.Items.FrostAndEmberExcavationMarker");
+        }
+
         public static void Initialize()
         {
             EventSink.ServerStarted += PlaceMarkers;
@@ -194,26 +196,9 @@ namespace Server.Misc
 
                 foreach (var marker in zone.BuildMarkers())
                 {
-                    pending.Add(Tuple.Create(zone.Map, marker.Location, marker.Graphic));
-                    if (FrostAndEmberLegacyFenceLayout.IsNotice(marker.Graphic))
-                        NoticeZones.Add(Tuple.Create(zone.Map, marker.Location), zone);
+                    if (pending.Add(Tuple.Create(zone.Map, marker.Location, marker.Graphic)))
+                        IndexMarker(new Marker(zone, marker.Location, marker.Graphic));
                 }
-            }
-
-            foreach (var marker in World.Items.Values.OfType<FrostAndEmberExcavationMarker>().ToArray())
-            {
-                if (!marker.Deleted && marker.Parent == null &&
-                    pending.Remove(Tuple.Create(marker.Map, marker.Location, marker.ItemID)))
-                    Markers.Add(marker);
-                else
-                    marker.Delete();
-            }
-
-            foreach (var entry in pending)
-            {
-                var item = new FrostAndEmberExcavationMarker(entry.Item3);
-                item.MoveToWorld(entry.Item2, entry.Item1);
-                Markers.Add(item);
             }
         }
 
@@ -235,16 +220,6 @@ namespace Server.Misc
             if (CapabilityFor(player.Map) != capability)
                 return;
 
-            if (status.ShowMarkers)
-            {
-                foreach (var marker in Markers)
-                {
-                    if (!marker.Deleted && player.Map == marker.Map &&
-                        player.InRange(marker.Location, marker.GetUpdateRange(player)))
-                        state.Send(marker.RemovePacket);
-                }
-            }
-
             // The initial drawing pass withheld nearby FE actors and props until readiness.
             player.SendEverything();
         }
@@ -255,13 +230,6 @@ namespace Server.Misc
             ClientStatus status;
             return capability != 0 && player != null && player.NetState != null &&
                 (!Clients.TryGetValue(player.NetState, out status) || (status.ReadyMaps & capability) == 0);
-        }
-
-        internal static bool ShowsMarker(PlayerMobile player, Item marker)
-        {
-            ClientStatus status;
-            return NeedsMapAccess(player, marker.Map) &&
-                Clients.TryGetValue(player.NetState, out status) && status.ShowMarkers;
         }
 
         internal static bool HidesDoor(PlayerMobile player, StrongWoodDoor door)
@@ -309,19 +277,6 @@ namespace Server.Misc
             return false;
         }
 
-        internal static string SignKey(Item marker)
-        {
-            Zone zone;
-            return NoticeZones.TryGetValue(Tuple.Create(marker.Map, marker.Location), out zone) ? zone.SignKey : null;
-        }
-
-        internal static void SendSignUpdate(Mobile mobile, Item marker)
-        {
-            Zone zone;
-            if (NoticeZones.TryGetValue(Tuple.Create(marker.Map, marker.Location), out zone))
-                SendUpdateMessage(mobile, zone.DenialKey);
-        }
-
         internal static void SendExcavationUpdate(Mobile mobile)
         {
             SendUpdateMessage(mobile, "fe.excavation.legacy.update");
@@ -359,81 +314,8 @@ namespace Server.Misc
                     SendUpdateMessage(player, zone.DenialKey);
                 }
 
-                if (!NeedsMapAccess(player, player.Map))
-                    return;
-
-                foreach (var marker in Markers)
-                {
-                    if (!marker.Deleted && player.Map == marker.Map &&
-                        player.InRange(marker.Location, marker.GetUpdateRange(player)) && player.CanSee(marker))
-                        marker.SendInfoTo(state);
-                }
+                Refresh(player, false);
             });
-        }
-    }
-}
-
-namespace Server.Items
-{
-    public sealed class FrostAndEmberExcavationMarker : Item
-    {
-        private bool IsSign => Server.Misc.FrostAndEmberLegacyFenceLayout.IsNotice(ItemID);
-        public override string DisplayNameLocalizationKey => IsSign ? Server.Misc.FrostAndEmberLegacyAccess.SignKey(this) : null;
-
-        // Fence art is decorative; the map access gate enforces movement by client capability.
-        public override ItemData ItemData => IsSign ? base.ItemData : default(ItemData);
-
-        internal FrostAndEmberExcavationMarker(int graphic) : base(graphic)
-        {
-            Movable = false;
-        }
-
-        public FrostAndEmberExcavationMarker(Serial serial) : base(serial) { }
-
-        public override void GetProperties(ObjectPropertyList list)
-        {
-            string signKey = DisplayNameLocalizationKey;
-            if (signKey != null)
-                list.Add(ResolvePropertyText(signKey));
-            else
-                base.GetProperties(list);
-        }
-
-        public override void OnSingleClick(Mobile from)
-        {
-            if (IsSign && from.CanSee(this))
-                LabelTo(from, StringCatalog.ResolveByKey(from.Account, DisplayNameLocalizationKey));
-            else
-                base.OnSingleClick(from);
-        }
-
-        public override void OnAosSingleClick(Mobile from)
-        {
-            if (IsSign)
-                OnSingleClick(from);
-            else
-                base.OnAosSingleClick(from);
-        }
-
-        public override void OnDoubleClick(Mobile from)
-        {
-            if (IsSign && from.Map == Map && from.InRange(Location, 3) && from.CanSee(this))
-            {
-                LabelTo(from, StringCatalog.ResolveByKey(from.Account, DisplayNameLocalizationKey));
-                Server.Misc.FrostAndEmberLegacyAccess.SendSignUpdate(from, this);
-            }
-        }
-
-        public override void Serialize(GenericWriter writer)
-        {
-            base.Serialize(writer);
-            writer.Write(0);
-        }
-
-        public override void Deserialize(GenericReader reader)
-        {
-            base.Deserialize(reader);
-            reader.ReadInt();
         }
     }
 }

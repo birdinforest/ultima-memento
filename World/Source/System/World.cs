@@ -308,7 +308,15 @@ namespace Server {
 
 		//TODO, when fully migrated to .NET 4.0:
 		//private static List<Tuple<ConstructorInfo, string>> ReadTypes( BinaryReader tdbReader )
-		private static List<object[]> ReadTypes( BinaryReader tdbReader )
+		private static readonly HashSet<string> RetiredItemTypes = new HashSet<string>(StringComparer.Ordinal);
+
+		// Register before Load. Only for obsolete, disposable item records with no persistent state.
+		public static void RetireItemType(string fullName)
+		{
+			RetiredItemTypes.Add(fullName);
+		}
+
+		private static List<object[]> ReadTypes( BinaryReader tdbReader, bool items = false )
 		{
 			int count = tdbReader.ReadInt32();
 
@@ -317,6 +325,12 @@ namespace Server {
 			for (int i = 0; i < count; ++i)
 			{
 				string typeName = tdbReader.ReadString();
+				if (items && RetiredItemTypes.Contains(typeName))
+				{
+					// Keep the type index aligned. Each item has its own offset in Items.idx.
+					types.Add(null);
+					continue;
+				}
 
 				Type t = ScriptCompiler.FindTypeByFullName(typeName);
 
@@ -430,7 +444,7 @@ namespace Server {
 					using ( FileStream tdb = new FileStream( ItemTypesPath, FileMode.Open, FileAccess.Read, FileShare.Read ) ) {
 						BinaryReader tdbReader = new BinaryReader( tdb );
 
-						List<object[]> types = ReadTypes( tdbReader );
+						List<object[]> types = ReadTypes( tdbReader, true );
 
 						itemCount = idxReader.ReadInt32();
 

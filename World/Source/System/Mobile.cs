@@ -7486,7 +7486,9 @@ namespace Server
 		{
 		}
 
-		public void SendEverything()
+		public virtual void OnVirtualItemRequest( Serial serial, VirtualItemRequest request ) { }
+
+		public virtual void SendEverything()
 		{
 			NetState ns = m_NetState;
 
