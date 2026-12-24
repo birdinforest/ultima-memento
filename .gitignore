@@ -88,3 +88,6 @@ World/Crash *.log
 /World/Packets.log
 /World/throttle.log
 /World/network-errors.log
+
+# Private local all-features test server, including accounts and saves
+/World/.dev-all-features/

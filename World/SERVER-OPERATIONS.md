@@ -10,6 +10,21 @@
 
 ## 启动服务器
 
+### 本机全功能开发服（macOS / Linux）
+
+在 Memento 仓库根目录用交互式终端运行以下命令。需要 Python 3.8+、Mono SDK（`mono`、`mcs`）、已安装的 Roslyn 运行时编译器、游戏数据和 HQ41-Stillheart 地图补丁。
+
+```sh
+./World/build-and-run-all-features-dev.py
+```
+
+脚本先校验 FE 地图补丁，再编译当前工作区的服务端核心，启动 Mono 加载玩法脚本。它只在子进程中开启 FE 任务、裂隙、不列颠海防战和通用海战。检查日志中的 `GameplayFeatures: RiftExpedition=On BritainNavalSiege=On NavalCombat=On` 以及 `Listening: 127.0.0.1:2600`。不需要修改 .env 或部署配置。常规启动仍按下文的默认关闭策略执行。
+
+1. **首次启动**。在 `DevOwner` 提示下设置本地测试专用密码，8–24 个非空格可打印 ASCII 字符，输入不回显。等待 `You may now play Memento Local Dev!`。账号、存档、备份与脚本缓存保存在 Git 忽略的 `World/.dev-all-features/`。初始世界为空，独立于 2599 裂隙服和 `World/Saves/`。
+2. **客户端**。使用 `expedition-client-dev` 从 `6eab308a6` 起的构建。选择 `127.0.0.1` 和端口 `2600`，或在客户端启动参数加 `-ip 127.0.0.1 -port 2600`。保留增强包默认设置。若手动禁用过，关闭客户端后检查该服务器的 `server_settings.json` 中 `enable_enhanced_packets` 是否为 `true`。普通测试号和 DevOwner 使用不同账号。
+3. **初始化与测试**。首次用 DevOwner 建立角色，在聊天栏运行一次 `[BuildWorld`，等重建结束后输入 `[Save`。通过「更多 + → 开发者」选择「裂隙调试 (GM)」或「海防战调试 (GM)」。普通玩家可双击已放置的裂隙方尖碑，通用海战通过自己的船和舵手测试。开启海防功能不会立即开始一场海防战。
+4. **停服**。在服务端控制台输入 `shutdown`，确认 `Save done`。下次用同一脚本启动即可沿用测试世界。不要把全开后写入的新版船舶存档复制回旧版服务器。
+
 ### 生产机的 systemd 启动流程
 
 在生产机的 `/root/ultima-memento/World` 目录执行 `./startup.sh`。以下脚本由生产机维护，请同时保留。

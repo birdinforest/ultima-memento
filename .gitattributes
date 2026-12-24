@@ -4,3 +4,5 @@ World/Source/Tools/skip_saves_worktree.sh text eol=lf
 World/Source/Tools/unsave_saves_worktree.sh text eol=lf
 
 World/Source/Tools/compile-world-linux.sh text eol=lf
+
+World/build-and-run-all-features-dev.py text eol=lf
