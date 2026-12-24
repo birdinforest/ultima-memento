@@ -826,6 +826,8 @@ def main() -> int:
             "world-player-text.json",
             "frost-and-ember.json",
             "weather-system.json",
+            "naval-combat.json",
+            "rift-expedition.json",
             "apiculture-system.json",
             "avatar-system.json",
             "research-system.json",

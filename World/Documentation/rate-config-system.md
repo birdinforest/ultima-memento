@@ -27,7 +27,8 @@ World/Data/RateConfig/
 ├── avatar-fortune.json          # avatar.fortune.* — AscentHuntBonus multipliers
 ├── dragon-riding-scroll.json    # dragon.ridingScroll.luckCap / maxChancePct
 ├── relics-drop.json             # relics.drop.luckCap / first|repeat.rankNMaxPct
-└── ranged-supply.json           # ranged.supply.* — hoard archer kit, case-12 shares, magical-item ranged bias
+├── ranged-supply.json           # ranged.supply.* — hoard archer kit, case-12 shares, magical-item ranged bias
+└── rift-boss-sounds.json        # rift.sound.<family>.voice|ambient|cast|impact|phase|phase2|doom|death|entrance|shield|enrage|weak|interrupt
 ```
 
 - **`RateConfigEngine`** lives in `System.csproj` (the `World` executable assembly) alongside

@@ -75,6 +75,429 @@ namespace Server.Multis
 		private Timer m_TurnTimer;
 		private Timer m_MoveTimer;
 
+		// Keep the loaded ship format when combat is disabled. This field is runtime-only.
+		private int m_BoatSaveVersion = 5;
+		private int m_HullHits;
+		private int m_MaxHullHits;
+		private bool m_IsManagedWarship;
+		private bool m_IsSinking;
+		private bool m_HasCannonRefit;
+		private DateTime m_ChainSlowUntil;
+		private List<Item> m_AttachedNavalItems;
+		private int m_AutoFireRange = 12;
+		private bool m_ShowRangeOverlay;
+		private Direction m_SailHeading8;
+		private bool m_HasSailHeading8;
+		private byte m_HelmThrottle;
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public Direction SailHeading8
+		{
+			get
+			{
+				if ( !m_HasSailHeading8 )
+					return m_Facing;
+				return m_SailHeading8;
+			}
+			set
+			{
+				m_SailHeading8 = (Direction)( (int)value & 0x7 );
+				m_HasSailHeading8 = true;
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public byte HelmThrottle
+		{
+			get { return m_HelmThrottle; }
+			set { m_HelmThrottle = value > 3 ? (byte)3 : value; }
+		}
+
+		public static Direction GetGlobalWindDirection()
+		{
+			int step = (int)( ( DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute / 12 ) & 0x7 );
+			return (Direction)step;
+		}
+
+		public static int GetGlobalWindStrengthPct()
+		{
+			double phase = ( DateTime.UtcNow.Ticks / (double)TimeSpan.TicksPerMinute ) * 0.35;
+			int pct = 55 + (int)Math.Round( Math.Sin( phase ) * 25.0 );
+			if ( pct < 30 ) pct = 30;
+			if ( pct > 90 ) pct = 90;
+			return pct;
+		}
+
+		public static double GetWindSpeedIntervalFactor( Direction heading8 )
+		{
+			int diff = Math.Abs( ( (int)heading8 & 0x7 ) - ( (int)GetGlobalWindDirection() & 0x7 ) );
+			if ( diff > 4 ) diff = 8 - diff;
+			// diff 0 = pure tailwind (+18% faster -> 0.84 interval), diff 4 = dead headwind (-15% slower -> 1.15 interval)
+			if ( diff == 0 ) return 0.84;
+			if ( diff == 1 ) return 0.90;
+			if ( diff == 2 ) return 0.98;
+			if ( diff == 3 ) return 1.07;
+			return 1.15;
+		}
+
+		public bool ApplyHelmSteerThrottle( Mobile from, Direction heading8, byte throttle )
+		{
+			if ( !GameplayFeatures.NavalCombat )
+				return false;
+
+			if ( CheckDecay() || Deleted || Map == null || Map == Map.Internal )
+				return false;
+
+			SailHeading8 = heading8;
+			HelmThrottle = throttle;
+
+			if ( throttle == 0 )
+			{
+				StopMove( false );
+				if ( ( (int)SailHeading8 & 1 ) == 0 && SailHeading8 != m_Facing )
+					SetFacing( SailHeading8 );
+				return true;
+			}
+
+			if ( m_Anchored )
+				RaiseAnchor( false );
+
+			int baseFastMs = GetEffectiveMoveIntervalMs( from, true );
+			double throttleScale = ( throttle == 3 ) ? 1.00 : ( throttle == 2 ? 1.48 : 1.85 );
+			double windFactor = GetWindSpeedIntervalFactor( SailHeading8 );
+			int intervalMs = (int)Math.Round( baseFastMs * throttleScale * windFactor );
+			if ( intervalMs < 120 ) intervalMs = 120;
+			if ( intervalMs > 1200 ) intervalMs = 1200;
+
+			Direction moveDir = ( throttle == 1 )
+				? (Direction)( ( (int)SailHeading8 + 4 ) & 0x7 )
+				: SailHeading8;
+
+			// Keep cardinal multi orientation aligned with bow (without interrupting active smooth movement!)
+			Direction bowCardinal = (Direction)( ( (int)SailHeading8 ) & 0x6 );
+			if ( bowCardinal != m_Facing && ( (int)bowCardinal % 2 ) == 0 )
+				SetFacing( bowCardinal );
+
+			return StartSmoothWorldMove( moveDir, intervalMs, false );
+		}
+
+		private DateTime m_LastMoveStepAt = DateTime.MinValue;
+		private bool m_AmmoInitialized;
+		private int m_AmmoIron;
+		private int m_AmmoGrape;
+		private int m_AmmoFire;
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public bool HasCannonRefit
+		{
+			get { return m_HasCannonRefit; }
+			set { m_HasCannonRefit = value; }
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int AutoFireRange
+		{
+			get
+			{
+				if ( m_AutoFireRange < Server.Items.NavalCombat.MinShipCannonRange )
+					m_AutoFireRange = Server.Items.NavalCombat.DefaultAutoFireRange;
+				if ( m_AutoFireRange > Server.Items.NavalCombat.MaxShipCannonRange )
+					m_AutoFireRange = Server.Items.NavalCombat.MaxShipCannonRange;
+				return m_AutoFireRange;
+			}
+			set
+			{
+				m_AutoFireRange = Math.Max( Server.Items.NavalCombat.MinShipCannonRange, Math.Min( Server.Items.NavalCombat.MaxShipCannonRange, value ) );
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public bool ShowRangeOverlay
+		{
+			get { return m_ShowRangeOverlay; }
+			set { m_ShowRangeOverlay = value; }
+		}
+
+		public virtual int MaxAmmoCapacityPerType
+		{
+			get
+			{
+				if ( this is GalleonLarge || this is GalleonRoyal || this is GalleonBarbarian || this is GalleonExotic || this is PlayerWarGalleon )
+					return 260;
+				if ( this is LargeBoat || this is LargeDragonBoat )
+					return 180;
+				if ( this is MediumBoat || this is MediumDragonBoat )
+					return 120;
+				return 80;
+			}
+		}
+
+		public void EnsureStarterAmmo()
+		{
+			if ( m_AmmoInitialized )
+				return;
+
+			m_AmmoInitialized = true;
+			if ( this is PlayerWarGalleon || this is GalleonLarge || this is GalleonRoyal || this is GalleonBarbarian || this is GalleonExotic )
+			{
+				m_AmmoIron = 80;
+				m_AmmoGrape = 40;
+				m_AmmoFire = 30;
+			}
+			else if ( this is LargeBoat || this is LargeDragonBoat )
+			{
+				m_AmmoIron = 60;
+				m_AmmoGrape = 30;
+				m_AmmoFire = 20;
+			}
+			else if ( this is MediumBoat || this is MediumDragonBoat )
+			{
+				m_AmmoIron = 50;
+				m_AmmoGrape = 25;
+				m_AmmoFire = 15;
+			}
+			else
+			{
+				m_AmmoIron = 40;
+				m_AmmoGrape = 20;
+				m_AmmoFire = 15;
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int AmmoIron
+		{
+			get { EnsureStarterAmmo(); return m_AmmoIron; }
+			set { m_AmmoInitialized = true; m_AmmoIron = Math.Max( 0, Math.Min( MaxAmmoCapacityPerType, value ) ); }
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int AmmoGrape
+		{
+			get { EnsureStarterAmmo(); return m_AmmoGrape; }
+			set { m_AmmoInitialized = true; m_AmmoGrape = Math.Max( 0, Math.Min( MaxAmmoCapacityPerType, value ) ); }
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int AmmoFire
+		{
+			get { EnsureStarterAmmo(); return m_AmmoFire; }
+			set { m_AmmoInitialized = true; m_AmmoFire = Math.Max( 0, Math.Min( MaxAmmoCapacityPerType, value ) ); }
+		}
+
+		public int GetAmmoCount( Server.Items.NavalAmmoType ammo )
+		{
+			EnsureStarterAmmo();
+			switch ( ammo )
+			{
+				case Server.Items.NavalAmmoType.Grapeshot: return m_AmmoGrape;
+				case Server.Items.NavalAmmoType.FireChainshot: return m_AmmoFire;
+				default: return m_AmmoIron;
+			}
+		}
+
+		public int AddAmmo( Server.Items.NavalAmmoType ammo, int amount )
+		{
+			EnsureStarterAmmo();
+			if ( amount <= 0 )
+				return 0;
+
+			int cap = MaxAmmoCapacityPerType;
+			int current = GetAmmoCount( ammo );
+			int space = Math.Max( 0, cap - current );
+			int added = Math.Min( amount, space );
+			if ( added <= 0 )
+				return 0;
+
+			switch ( ammo )
+			{
+				case Server.Items.NavalAmmoType.Grapeshot: m_AmmoGrape += added; break;
+				case Server.Items.NavalAmmoType.FireChainshot: m_AmmoFire += added; break;
+				default: m_AmmoIron += added; break;
+			}
+			return added;
+		}
+
+		public bool ConsumeAmmo( Server.Items.NavalAmmoType ammo, int amount )
+		{
+			EnsureStarterAmmo();
+			if ( amount <= 0 )
+				return true;
+			if ( GetAmmoCount( ammo ) < amount )
+				return false;
+
+			switch ( ammo )
+			{
+				case Server.Items.NavalAmmoType.Grapeshot: m_AmmoGrape -= amount; break;
+				case Server.Items.NavalAmmoType.FireChainshot: m_AmmoFire -= amount; break;
+				default: m_AmmoIron -= amount; break;
+			}
+			return true;
+		}
+
+		public int GetEffectiveMoveIntervalMs( Mobile from, bool fast )
+		{
+			TimeSpan baseInterval = fast ? GetFastInterval( from ) : GetSlowInterval();
+			double ms = baseInterval.TotalMilliseconds;
+			if ( IsChainSlowed )
+				ms *= 1.45;
+			int result = (int)Math.Round( ms );
+			if ( result < 120 ) result = 120;
+			if ( result > 1200 ) result = 1200;
+			return result;
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int MaxHullHits
+		{
+			get
+			{
+				if ( m_MaxHullHits <= 0 )
+					m_MaxHullHits = ComputeDefaultMaxHull();
+				return m_MaxHullHits;
+			}
+			set
+			{
+				m_MaxHullHits = Math.Max( 50, value );
+				if ( m_HullHits > m_MaxHullHits )
+					m_HullHits = m_MaxHullHits;
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public int HullHits
+		{
+			get
+			{
+				if ( m_MaxHullHits <= 0 )
+				{
+					m_MaxHullHits = ComputeDefaultMaxHull();
+					m_HullHits = m_MaxHullHits;
+				}
+				return m_HullHits;
+			}
+			set
+			{
+				int max = MaxHullHits;
+				m_HullHits = Math.Max( 0, Math.Min( max, value ) );
+			}
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public bool IsManagedWarship
+		{
+			get { return m_IsManagedWarship; }
+			set { m_IsManagedWarship = value; }
+		}
+
+		[CommandProperty( AccessLevel.GameMaster )]
+		public bool IsSinking
+		{
+			get { return m_IsSinking; }
+			set { m_IsSinking = value; }
+		}
+
+		public bool IsChainSlowed
+		{
+			get { return GameplayFeatures.NavalCombat && DateTime.UtcNow < m_ChainSlowUntil; }
+		}
+
+		public void ApplyChainSlow( TimeSpan duration )
+		{
+			DateTime target = DateTime.UtcNow + duration;
+			if ( target > m_ChainSlowUntil )
+				m_ChainSlowUntil = target;
+		}
+
+		public virtual int ComputeDefaultMaxHull()
+		{
+			if ( this is GalleonLarge || this is GalleonRoyal || this is GalleonBarbarian || this is GalleonExotic )
+				return 950;
+			if ( this is LargeBoat || this is LargeDragonBoat )
+				return 560;
+			if ( this is MediumBoat || this is MediumDragonBoat )
+				return 420;
+			return 300;
+		}
+
+		public List<Item> AttachedNavalItems
+		{
+			get { return m_AttachedNavalItems; }
+		}
+
+		public void AttachNavalItem( Item item )
+		{
+			if ( item == null )
+				return;
+			if ( m_AttachedNavalItems == null )
+				m_AttachedNavalItems = new List<Item>();
+			if ( !m_AttachedNavalItems.Contains( item ) )
+				m_AttachedNavalItems.Add( item );
+		}
+
+		public void DetachNavalItem( Item item )
+		{
+			if ( m_AttachedNavalItems != null && item != null )
+				m_AttachedNavalItems.Remove( item );
+		}
+
+		public static int EncodeClientSpeed( TimeSpan interval, int fallback )
+		{
+			if ( !GameplayFeatures.NavalCombat )
+				return fallback;
+
+			int ms = (int)Math.Round( interval.TotalMilliseconds );
+			if ( ms == 500 ) return 0x3;
+			if ( ms == 250 ) return 0x4;
+			if ( ms == 1000 ) return 0x2;
+			int encoded = (int)Math.Round( ms / 10.0 );
+			if ( encoded < 8 ) encoded = 8;
+			if ( encoded > 200 ) encoded = 200;
+			return encoded;
+		}
+
+		public bool StartSmoothWorldMove( Direction worldDir, int intervalMs, bool autoFace )
+		{
+			if ( !GameplayFeatures.NavalCombat )
+				return false;
+
+			if ( CheckDecay() || Deleted || Map == null || Map == Map.Internal )
+				return false;
+			if ( m_Anchored )
+				return false;
+
+			if ( IsChainSlowed )
+				intervalMs = (int)( intervalMs * 1.45 );
+
+			if ( autoFace )
+			{
+				Direction cardinal = (Direction)( ( (int)worldDir ) & 0x6 );
+				if ( cardinal != m_Facing && (int)cardinal % 2 == 0 )
+				{
+					SetFacing( cardinal );
+				}
+			}
+
+			Direction relDir = (Direction)( ( (int)worldDir - (int)m_Facing ) & 0x7 );
+			TimeSpan interval = TimeSpan.FromMilliseconds( Math.Max( 120, Math.Min( 1200, intervalMs ) ) );
+			int clientSpeed = EncodeClientSpeed( interval, 0x4 );
+			return StartMove( relDir, 1, clientSpeed, interval, false, false );
+		}
+
+		public bool StepSmoothWorld( Direction worldDir, int intervalMs )
+		{
+			if ( !GameplayFeatures.NavalCombat )
+				return false;
+
+			if ( CheckDecay() || Deleted || Map == null || Map == Map.Internal || m_Anchored )
+				return false;
+			if ( IsChainSlowed )
+				intervalMs = (int)( intervalMs * 1.45 );
+			Direction relDir = (Direction)( ( (int)worldDir - (int)m_Facing ) & 0x7 );
+			int clientSpeed = EncodeClientSpeed( TimeSpan.FromMilliseconds( intervalMs ), 0x4 );
+			return Move( relDir, 1, clientSpeed, false );
+		}
+
 		[CommandProperty( AccessLevel.GameMaster )]
 		public Hold Hold{ get{ return m_Hold; } set{ m_Hold = value; } }
 
@@ -346,7 +769,27 @@ namespace Server.Multis
 		{
 			base.Serialize( writer );
 
-			writer.Write( (int) 5 );
+			int version = GameplayFeatures.NavalCombat ? 8 : m_BoatSaveVersion;
+			writer.Write( version );
+
+			if ( version >= 8 )
+			{
+				writer.Write( m_AutoFireRange );
+				writer.Write( m_AmmoInitialized );
+				writer.Write( m_AmmoIron );
+				writer.Write( m_AmmoGrape );
+				writer.Write( m_AmmoFire );
+			}
+
+			if ( version >= 7 )
+				writer.Write( m_HasCannonRefit );
+
+			if ( version >= 6 )
+			{
+				writer.Write( m_HullHits );
+				writer.Write( m_MaxHullHits );
+				writer.Write( m_IsManagedWarship );
+			}
 
 			writer.Write( (Item) m_MapItem );
 			writer.Write( (int) m_NextNavPoint );
@@ -372,9 +815,35 @@ namespace Server.Multis
 			base.Deserialize( reader );
 
 			int version = reader.ReadInt();
+			if ( version >= 6 && version <= 8 )
+				m_BoatSaveVersion = version;
 
 			switch ( version )
 			{
+				case 8:
+				{
+					m_AutoFireRange = reader.ReadInt();
+					m_AmmoInitialized = reader.ReadBool();
+					m_AmmoIron = reader.ReadInt();
+					m_AmmoGrape = reader.ReadInt();
+					m_AmmoFire = reader.ReadInt();
+
+					goto case 7;
+				}
+				case 7:
+				{
+					m_HasCannonRefit = reader.ReadBool();
+
+					goto case 6;
+				}
+				case 6:
+				{
+					m_HullHits = reader.ReadInt();
+					m_MaxHullHits = reader.ReadInt();
+					m_IsManagedWarship = reader.ReadBool();
+
+					goto case 5;
+				}
 				case 5:
 				case 4:
 				case 3:
@@ -499,6 +968,17 @@ namespace Server.Multis
 
 			if ( m_SPlank != null )
 				m_SPlank.Delete();
+
+			if ( m_AttachedNavalItems != null )
+			{
+				for ( int i = m_AttachedNavalItems.Count - 1; i >= 0; --i )
+				{
+					Item nav = m_AttachedNavalItems[i];
+					if ( nav != null && !nav.Deleted )
+						nav.Delete();
+				}
+				m_AttachedNavalItems.Clear();
+			}
 
 			if ( m_TurnTimer != null )
 				m_TurnTimer.Stop();
@@ -654,7 +1134,7 @@ namespace Server.Multis
 
 		public override void OnLocationChange( Point3D old )
 		{
-			if ( IsNPCBoat( this ) )
+			if ( IsNPCBoat( this ) && ( !GameplayFeatures.NavalCombat || !m_IsManagedWarship ) )
 			{
 				switch ( Utility.RandomMinMax( 1, 4 ) )
 				{
@@ -801,7 +1281,7 @@ namespace Server.Multis
 		{
 			int z = -2;
 			if ( boat is GalleonBarbarian ){ z = 9; }
-			else if ( boat is GalleonRoyal ){ z = 11; }
+			else if ( boat is GalleonRoyal || boat is PlayerWarGalleon ){ z = 11; }
 			else if ( boat is GalleonExotic ){ z = 9; }
 			else if ( boat is GalleonLarge ){ z = 13; }
 			else if ( boat is GalleonWreckedBarbarian ){ z = 9; }
@@ -867,11 +1347,23 @@ namespace Server.Multis
 
 			if ( m_SPlank != null )
 				m_SPlank.Map = Map;
+
+			if ( m_AttachedNavalItems != null )
+			{
+				for ( int i = m_AttachedNavalItems.Count - 1; i >= 0; --i )
+				{
+					Item nav = m_AttachedNavalItems[i];
+					if ( nav == null || nav.Deleted )
+						m_AttachedNavalItems.RemoveAt( i );
+					else
+						nav.Map = Map;
+				}
+			}
 		}
 
 		public bool CanCommand( Mobile m )
 		{
-			return true;
+			return !m_IsManagedWarship;
 		}
 
 		public Point3D GetMarkedLocation()
@@ -956,6 +1448,9 @@ namespace Server.Multis
 
 			if ( player.Avatar.Active )
 				speedBoosts = Math.Max( speedBoosts, player.Avatar.BoatSpeedLevel );
+
+			if ( GameplayFeatures.NavalCombat && Server.Items.NavalCombat.HasSpeedBuff( player ) )
+				speedBoosts = Math.Min( MAX_SPEED_BOOSTS, speedBoosts + 1 );
 
 			if ( speedBoosts < 1 ) return speed;
 
@@ -1088,8 +1583,10 @@ namespace Server.Multis
 
 			bool drift = ( dir != Forward && dir != ForwardLeft && dir != ForwardRight );
 			TimeSpan interval = (fast ? (drift ? GetFastDriftInterval( from ) : GetFastInterval( from )) : (drift ? GetSlowDriftInterval() : GetSlowInterval()));
+			if ( IsChainSlowed )
+				interval = TimeSpan.FromMilliseconds( interval.TotalMilliseconds * 1.45 );
 			int speed = (fast ? (drift ? FastDriftSpeed : FastSpeed) : (drift ? SlowDriftSpeed : SlowSpeed));
-			int clientSpeed = fast ? 0x4 : 0x3;
+			int clientSpeed = EncodeClientSpeed( interval, fast ? 0x4 : 0x3 );
 
 			if ( StartMove( dir, speed, clientSpeed, interval, false, true ) )
 			{
@@ -1109,9 +1606,12 @@ namespace Server.Multis
 
 			bool drift = ( dir != Forward );
 			TimeSpan interval = drift ? GetFastDriftInterval( from ) : GetFastInterval( from );
+			if ( IsChainSlowed )
+				interval = TimeSpan.FromMilliseconds( interval.TotalMilliseconds * 1.45 );
 			int speed = drift ? FastDriftSpeed : FastSpeed;
+			int clientSpeed = EncodeClientSpeed( interval, 0x1 );
 
-			if ( StartMove( dir, speed, 0x1, interval, true, true ) )
+			if ( StartMove( dir, speed, clientSpeed, interval, true, true ) )
 			{
 				if ( m_TillerMan != null )
 					m_TillerMan.Say( BaseBoat.translateText( this, 501429 ) ); // Aye aye sir.
@@ -1631,6 +2131,54 @@ namespace Server.Multis
 
 					handled = true;
 				}
+
+				if ( GameplayFeatures.NavalCombat && !handled && !isCarpet( this ) )
+				{
+					if ( Insensitive.Equals( e.Speech, "fire port" ) || Insensitive.Equals( e.Speech, "port broadside" ) || e.Speech == "左舷开火" )
+					{
+						Server.Items.NavalCombat.FireBroadside( from, this, false, Server.Items.NavalCombat.GetPreferredAmmo( from ) );
+						handled = true;
+					}
+					else if ( Insensitive.Equals( e.Speech, "fire starboard" ) || Insensitive.Equals( e.Speech, "starboard broadside" ) || e.Speech == "右舷开火" )
+					{
+						Server.Items.NavalCombat.FireBroadside( from, this, true, Server.Items.NavalCombat.GetPreferredAmmo( from ) );
+						handled = true;
+					}
+					else if ( Insensitive.Equals( e.Speech, "broadside" ) || Insensitive.Equals( e.Speech, "fire" ) || e.Speech == "齐射" )
+					{
+						Server.Items.NavalCombat.FireBestBroadside( from, this, Server.Items.NavalCombat.GetPreferredAmmo( from ) );
+						handled = true;
+					}
+					else if ( Insensitive.Equals( e.Speech, "helm" ) || Insensitive.Equals( e.Speech, "naval" ) || e.Speech == "海战" || e.Speech == "操舵" )
+					{
+						from.CloseGump( typeof( Server.Gumps.NavalHelmGump ) );
+						from.SendGump( new Server.Gumps.NavalHelmGump( from, this ) );
+						handled = true;
+					}
+					else if ( Insensitive.Equals( e.Speech, "repair ship" ) || e.Speech == "修船" )
+					{
+						Server.Items.NavalCombat.RepairShip( from, this );
+						handled = true;
+					}
+					else if ( Insensitive.Equals( e.Speech, "load ammo" ) || e.Speech == "装弹" || e.Speech == "补充炮弹" )
+					{
+						Server.Items.NavalCombat.LoadAmmoFromPlayer( from, this );
+						handled = true;
+					}
+					else if ( Insensitive.StartsWith( e.Speech, "range " ) || e.Speech.StartsWith( "射程 " ) )
+					{
+						string numPart = e.Speech.Substring( e.Speech.IndexOf( ' ' ) + 1 ).Trim();
+						int parsed;
+						if ( int.TryParse( numPart, out parsed ) )
+						{
+							AutoFireRange = parsed;
+							from.SendMessage( 0x59, StringCatalog.ResolveFormatByKey( from.Account, "naval.msg.auto_range_set", AutoFireRange ) );
+							if ( ShowRangeOverlay )
+								Server.Items.NavalCombat.SendShipRangeOverlay( from, this, true, false );
+							handled = true;
+						}
+					}
+				}
 			}
 
 			if (handled) return;
@@ -1743,10 +2291,22 @@ namespace Server.Multis
 			m_ClientSpeed = clientSpeed;
 			m_Order = BoatOrder.Move;
 
+			bool wasRunning = m_MoveTimer != null && m_MoveTimer.Running;
 			if ( m_MoveTimer != null )
 				m_MoveTimer.Stop();
 
-			m_MoveTimer = new MoveTimer( this, interval, single );
+			// Preserve remaining tick cadence when steering/changing throttle mid-sail so turning never pauses!
+			TimeSpan firstDelay = interval;
+			if ( GameplayFeatures.NavalCombat && !single && wasRunning && m_LastMoveStepAt != DateTime.MinValue )
+			{
+				double elapsedMs = ( DateTime.UtcNow - m_LastMoveStepAt ).TotalMilliseconds;
+				double remMs = interval.TotalMilliseconds - elapsedMs;
+				if ( remMs < 15.0 ) remMs = 15.0;
+				if ( remMs > interval.TotalMilliseconds ) remMs = interval.TotalMilliseconds;
+				firstDelay = TimeSpan.FromMilliseconds( remMs );
+			}
+
+			m_MoveTimer = new MoveTimer( this, firstDelay, interval, single );
 			m_MoveTimer.Start();
 
 			return true;
@@ -2010,7 +2570,7 @@ namespace Server.Multis
 					return Turn( 2, true );
 
 				speed = Math.Min( this.Speed, maxSpeed );
-				clientSpeed = 0x4;
+				clientSpeed = GameplayFeatures.NavalCombat ? EncodeClientSpeed( GetFastInterval( m_Owner ), 0x4 ) : 0x4;
 			}
 
 			return Move( dir, speed, clientSpeed, true );
@@ -2051,6 +2611,9 @@ namespace Server.Multis
 					break;
 				}
 			}
+
+			if ( GameplayFeatures.NavalCombat )
+				m_LastMoveStepAt = DateTime.UtcNow;
 
 			int xOffset = speed*rx;
 			int yOffset = speed*ry;
@@ -2102,8 +2665,11 @@ namespace Server.Multis
 
 				SafeAdd( m_TillerMan, toMove );
 				SafeAdd( m_Hold, toMove );
+				if ( GameplayFeatures.NavalCombat )
+					SafeAdd( m_BoatDoor, toMove );
 				SafeAdd( m_PPlank, toMove );
 				SafeAdd( m_SPlank, toMove );
+				AddAttachedNavalItems( toMove );
 
 				// Packet must be sent before actual locations are changed
 				foreach ( NetState ns in Map.GetClientsInRange( Location, GetMaxUpdateRange() ) )
@@ -2129,7 +2695,7 @@ namespace Server.Multis
 							else
 								item.Location = new Point3D( item.X, item.Y, item.Z );
 						}
-						else if ( !( item is TillerMan || item is Hold || item is Plank ) )
+						else if ( !( item is TillerMan || item is Hold || item is Plank || ( GameplayFeatures.NavalCombat && item is BoatDoor ) ) )
 							item.Location = new Point3D( item.X + xOffset, item.Y + yOffset, item.Z );
 					}
 					else if ( e is Mobile )
@@ -2164,9 +2730,29 @@ namespace Server.Multis
 				toMove.Add( item );
 		}
 
+		private void AddAttachedNavalItems( List<IEntity> toMove )
+		{
+			if ( m_AttachedNavalItems == null )
+				return;
+
+			for ( int i = m_AttachedNavalItems.Count - 1; i >= 0; --i )
+			{
+				Item nav = m_AttachedNavalItems[i];
+				if ( nav == null || nav.Deleted )
+				{
+					m_AttachedNavalItems.RemoveAt( i );
+				}
+				else if ( !toMove.Contains( nav ) )
+				{
+					toMove.Add( nav );
+				}
+			}
+		}
+
 		public void Teleport( int xOffset, int yOffset, int zOffset )
 		{
 			List<IEntity> toMove = GetMovingEntities();
+			AddAttachedNavalItems( toMove );
 
 			for ( int i = 0; i < toMove.Count; ++i )
 			{
@@ -2268,6 +2854,7 @@ namespace Server.Multis
 
 			toMove.Add( m_PPlank );
 			toMove.Add( m_SPlank );
+			AddAttachedNavalItems( toMove );
 
 			int xOffset = 0, yOffset = 0;
 			Movement.Movement.Offset( facing, ref xOffset, ref yOffset );
@@ -2293,6 +2880,9 @@ namespace Server.Multis
 					Item item = (Item)e;
 
 					item.Location = Rotate( item.Location, count );
+					Server.Items.ShipCannon cannon = item as Server.Items.ShipCannon;
+					if ( cannon != null )
+						cannon.UpdateFacingFromBoat( facing );
 				}
 				else if ( e is Mobile )
 				{
@@ -2318,7 +2908,11 @@ namespace Server.Multis
 		{
 			private BaseBoat m_Boat;
 
-			public MoveTimer( BaseBoat boat, TimeSpan interval, bool single ) : base( interval, interval, single ? 1 : 0 )
+			public MoveTimer( BaseBoat boat, TimeSpan interval, bool single ) : this( boat, interval, interval, single )
+			{
+			}
+
+			public MoveTimer( BaseBoat boat, TimeSpan delay, TimeSpan interval, bool single ) : base( delay, interval, single ? 1 : 0 )
 			{
 				m_Boat = boat;
 				Priority = TimerPriority.TwentyFiveMS;

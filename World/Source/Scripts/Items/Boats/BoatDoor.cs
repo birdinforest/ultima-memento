@@ -70,7 +70,7 @@ namespace Server.Items
 				m.SendMessage( StringCatalog.Resolve( m.Account, "You cannot run down below during combat." ) );
 				return;
 			}
-			else if ( m.InRange( this.GetWorldLocation(), 1 ) && m.Map == this.Map )
+			else if ( m.InRange( this.GetWorldLocation(), GameplayFeatures.NavalCombat ? 2 : 1 ) && m.Map == this.Map )
 			{
 				DoBoatDoor( m );
 			}
@@ -82,7 +82,7 @@ namespace Server.Items
 
         public override void OnDoubleClickDead( Mobile m )
         {
-			if ( m.InRange( this.GetWorldLocation(), 1 ) && m.Map == this.Map )
+			if ( m.InRange( this.GetWorldLocation(), GameplayFeatures.NavalCombat ? 2 : 1 ) && m.Map == this.Map )
 			{
 				DoBoatDoor( m );
 			}

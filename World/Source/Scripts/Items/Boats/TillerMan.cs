@@ -101,8 +101,24 @@ namespace Server.Items
 				{
 					if( m_Boat.Contains( from ) )
 					{
-						from.CloseGump( typeof( TillerManGump ) );
-						from.SendGump( new TillerManGump( from, m_Boat, false ) ); //m_Boat.BeginRename( from );
+						if ( !GameplayFeatures.NavalCombat || BaseBoat.isCarpet( m_Boat ) )
+						{
+							from.CloseGump( typeof( TillerManGump ) );
+							from.SendGump( new TillerManGump( from, m_Boat, false ) );
+						}
+						else
+						{
+							from.CloseGump( typeof( TillerManGump ) );
+							if ( NavalCombat.IsInHelmMode( from ) )
+							{
+								NavalCombat.EnterFreeDeckMode( from, m_Boat );
+							}
+							else
+							{
+								from.CloseGump( typeof( NavalHelmGump ) );
+								NavalCombat.EnterHelmMode( from, m_Boat );
+							}
+						}
 					}
 					else if ( DockSearch.NearDock(from) == false && !BaseBoat.isCarpet( m_Boat ) )
 					{
@@ -125,8 +141,24 @@ namespace Server.Items
 				{
 					if( m_Boat.Contains( from ) )
 					{
-						from.CloseGump( typeof( TillerManGump ) );
-						from.SendGump( new TillerManGump( from, m_Boat, false ) ); //m_Boat.BeginRename( from );
+						if ( !GameplayFeatures.NavalCombat || BaseBoat.isCarpet( m_Boat ) )
+						{
+							from.CloseGump( typeof( TillerManGump ) );
+							from.SendGump( new TillerManGump( from, m_Boat, false ) );
+						}
+						else
+						{
+							from.CloseGump( typeof( TillerManGump ) );
+							if ( NavalCombat.IsInHelmMode( from ) )
+							{
+								NavalCombat.EnterFreeDeckMode( from, m_Boat );
+							}
+							else
+							{
+								from.CloseGump( typeof( NavalHelmGump ) );
+								NavalCombat.EnterHelmMode( from, m_Boat );
+							}
+						}
 					}
 					else if ( DockSearch.NearDock(from) == false && !BaseBoat.isCarpet( m_Boat ) )
 					{

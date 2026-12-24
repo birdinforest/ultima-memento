@@ -59,6 +59,11 @@ namespace Server.Mobiles
 				Server.Misc.FrostAndEmberLegacyAccess.ReceiveCapability( state, reader );
 				return;
 			}
+			if ( subcommand == Server.Engines.RiftExpedition.RiftExpeditionPackets.SubcommandRiftExpedition )
+			{
+				Server.Engines.RiftExpedition.RiftExpeditionPackets.ReceiveClientAction( state, reader );
+				return;
+			}
 
 			if ( reader.Size < 8 || subcommand != Subcommand )
 				return;
